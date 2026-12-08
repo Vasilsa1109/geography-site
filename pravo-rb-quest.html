@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ПРАВО РБ: КВЕСТ — игровой тренажёр</title>
+<style>
+:root{
+  --bg:#0b0e1d; --bg2:#121631; --card:rgba(255,255,255,.055); --line:rgba(255,255,255,.11);
+  --tx:#eef1ff; --mut:#9aa3c7;
+  --gold:#ffc94d; --green:#3ddc84; --red:#ff5d73; --blue:#5aa7ff; --purple:#a97bff; --cyan:#4de3d1;
+  --r:18px; --shadow:0 18px 50px rgba(0,0,0,.45);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;
+  background:
+    radial-gradient(1100px 600px at 85% -10%, rgba(169,123,255,.16), transparent 60%),
+    radial-gradient(900px 500px at -10% 20%, rgba(90,167,255,.13), transparent 60%),
+    radial-gradient(800px 600px at 50% 110%, rgba(61,220,132,.10), transparent 60%),
+    var(--bg);
+  color:var(--tx); min-height:100vh; overflow-x:hidden;
+}
+#stars{position:fixed;inset:0;z-index:-1;opacity:.55}
+.wrap{max-width:1060px;margin:0 auto;padding:0 18px}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+::selection{background:rgba(255,201,77,.35)}
+
+/* ---------- HUD ---------- */
+#hud{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);
+  background:rgba(11,14,29,.78);border-bottom:1px solid var(--line)}
+#hud .wrap{display:flex;align-items:center;gap:14px;padding:10px 18px}
+.rank{display:flex;flex-direction:column;min-width:170px}
+.rank b{font-size:15px;letter-spacing:.4px;color:var(--gold)}
+.rank small{color:var(--mut);font-size:11px}
+.bar{flex:1;height:14px;background:rgba(255,255,255,.08);border-radius:99px;overflow:hidden;position:relative;border:1px solid var(--line)}
+.bar i{display:block;height:100%;width:0%;border-radius:99px;
+  background:linear-gradient(90deg,var(--gold),#ff9d3d);transition:width .6s cubic-bezier(.2,.8,.2,1);
+  box-shadow:0 0 14px rgba(255,201,77,.55)}
+.bar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.hbtns{display:flex;gap:8px}
+.hbtn{width:42px;height:42px;border-radius:12px;background:var(--card);border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;font-size:19px;transition:.2s}
+.hbtn:hover{background:rgba(255,255,255,.12);transform:translateY(-2px)}
+#xpNum{font-weight:800;color:var(--gold);font-size:15px;min-width:74px;text-align:right}
+
+/* ---------- screens ---------- */
+.screen{display:none;animation:pop .35s cubic-bezier(.2,.9,.3,1.2)}
+.screen.on{display:block}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+
+/* ---------- hero ---------- */
+#scr-home{padding:56px 0 40px;text-align:center}
+.logo{font-size:clamp(38px,7vw,72px);font-weight:900;letter-spacing:1px;line-height:1.05;
+  background:linear-gradient(90deg,var(--gold),var(--red) 40%,var(--purple) 75%,var(--blue));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 6px 24px rgba(169,123,255,.35))}
+.tagline{margin:16px auto 6px;max-width:640px;color:var(--mut);font-size:17px;line-height:1.55}
+.badges{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:22px 0 30px}
+.badge{padding:8px 15px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:13px;color:var(--mut)}
+.bigbtn{display:inline-flex;align-items:center;gap:12px;padding:17px 42px;border-radius:16px;font-size:19px;font-weight:800;
+  color:#1a1405;background:linear-gradient(135deg,var(--gold),#ff9d3d);box-shadow:0 10px 32px rgba(255,157,61,.4);transition:.2s}
+.bigbtn:hover{transform:translateY(-3px) scale(1.02);box-shadow:0 16px 44px rgba(255,157,61,.55)}
+.bigbtn.ghost{background:var(--card);color:var(--tx);border:1px solid var(--line);box-shadow:none}
+.homebtns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.statrow{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:36px}
+.stat{min-width:130px;padding:16px 22px;border-radius:var(--r);background:var(--card);border:1px solid var(--line)}
+.stat b{display:block;font-size:26px;color:var(--gold)}
+.stat span{font-size:12px;color:var(--mut)}
+
+/* ---------- chapters / map ---------- */
+.chap{margin:26px 0}
+.chap h3{display:flex;align-items:center;gap:10px;font-size:17px;margin-bottom:14px;color:var(--purple)}
+.chap h3 .cn{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--purple),var(--blue));
+  display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff}
+.nodes{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.chaphead{grid-column:1/-1;font-weight:700;color:var(--gold);margin:14px 0 2px;letter-spacing:.4px}
+.node{position:relative;padding:14px 12px;border-radius:15px;background:var(--card);border:1px solid var(--line);
+  text-align:left;transition:.18s;display:flex;flex-direction:column;gap:6px;min-height:96px}
+.node:hover{transform:translateY(-3px);border-color:rgba(255,201,77,.5)}
+.node .ni{font-size:22px}
+.node .nt{font-size:12.5px;line-height:1.35;font-weight:600}
+.node .ns{font-size:11px;color:var(--gold);letter-spacing:1px}
+.node.locked{opacity:.42;filter:grayscale(.7);cursor:not-allowed}
+.node.locked:hover{transform:none;border-color:var(--line)}
+.node.done{border-color:rgba(61,220,132,.45)}
+.node .lock{position:absolute;top:10px;right:10px;font-size:13px}
+
+/* ---------- theory ---------- */
+.tcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:24px;margin:16px 0;box-shadow:var(--shadow)}
+.tcard h2{font-size:21px;margin-bottom:12px;display:flex;gap:10px;align-items:center}
+.tcard p{color:#cfd6f5;line-height:1.65;font-size:15px;margin-bottom:10px}
+.tcard ul{list-style:none;margin:6px 0 10px}
+.tcard li{padding:7px 12px 7px 34px;position:relative;color:#dfe4fb;line-height:1.5;font-size:14.5px}
+.tcard li::before{content:'⚖';position:absolute;left:8px;opacity:.75}
+.tcard li b{color:var(--gold)}
+.vizbox{margin:16px 0;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:14px;padding:14px;overflow-x:auto}
+.vizbox svg{display:block;margin:0 auto;max-width:100%}
+.tnav{display:flex;gap:12px;justify-content:space-between;margin-top:18px;flex-wrap:wrap}
+.navbtn{padding:13px 26px;border-radius:13px;font-weight:700;font-size:15px;background:var(--card);border:1px solid var(--line);transition:.2s}
+.navbtn:hover{background:rgba(255,255,255,.12)}
+.navbtn.go{background:linear-gradient(135deg,var(--green),#22b86a);color:#04150c;border:none;box-shadow:0 8px 26px rgba(61,220,132,.35)}
+.dots{display:flex;gap:7px;justify-content:center;margin:14px 0 2px}
+.dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.18)}
+.dots i.on{background:var(--gold);box-shadow:0 0 8px rgba(255,201,77,.7)}
+
+/* ---------- quiz ---------- */
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:22px 0 8px;flex-wrap:wrap}
+.hearts{font-size:20px;letter-spacing:3px}
+.combo{font-weight:800;color:var(--cyan)}
+.qcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:26px;box-shadow:var(--shadow)}
+.qtext{font-size:19px;font-weight:700;line-height:1.5;margin-bottom:18px}
+.opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 16px;margin:9px 0;border-radius:13px;
+  background:rgba(255,255,255,.05);border:1.5px solid var(--line);font-size:15px;line-height:1.4;transition:.15s}
+.opt:hover:not(:disabled){border-color:rgba(90,167,255,.6);background:rgba(90,167,255,.1);transform:translateX(4px)}
+.opt:disabled{cursor:default}
+.opt .ol{min-width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.09);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+.opt.ok{border-color:var(--green);background:rgba(61,220,132,.16)}
+.opt.bad{border-color:var(--red);background:rgba(255,93,115,.16)}
+.expl{display:none;margin-top:14px;padding:13px 16px;border-radius:12px;background:rgba(90,167,255,.1);border:1px solid rgba(90,167,255,.35);color:#d7e3ff;font-size:14px;line-height:1.55}
+.expl.show{display:block;animation:pop .3s}
+.qfoot{display:flex;justify-content:flex-end;margin-top:16px}
+
+/* ---------- result ---------- */
+.rescard{text-align:center;padding:44px 24px}
+.rescard .remoji{font-size:64px;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.rescard h2{font-size:30px;margin:12px 0 6px}
+.rescard .stars{font-size:40px;letter-spacing:6px;margin:12px 0}
+.resline{color:var(--mut);font-size:16px;margin-bottom:20px}
+
+/* ---------- glossary ---------- */
+.flip{perspective:1000px;height:190px;cursor:pointer;margin:10px 0}
+.flipin{position:relative;width:100%;height:100%;transition:transform .6s;transform-style:preserve-3d}
+.flip.on .flipin{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;border-radius:var(--r);padding:22px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;border:1px solid var(--line)}
+.face.front{background:linear-gradient(135deg,rgba(169,123,255,.2),rgba(90,167,255,.14))}
+.face.front b{font-size:19px}
+.face.front small{margin-top:10px;color:var(--mut);font-size:11px;letter-spacing:1px}
+.face.back{background:linear-gradient(135deg,rgba(61,220,132,.16),rgba(77,227,209,.12));transform:rotateY(180deg);font-size:14px;line-height:1.55;color:#e2f7ec}
+
+/* ---------- exam ---------- */
+.examtimer{font-size:26px;font-weight:900;color:var(--red);text-align:center;margin:10px 0}
+.examtimer.calm{color:var(--green)}
+
+/* ---------- modal / toasts / confetti ---------- */
+#modal{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;background:rgba(5,7,16,.75);backdrop-filter:blur(6px);padding:18px}
+#modal.on{display:flex}
+.mbox{background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:28px;max-width:460px;width:100%;box-shadow:var(--shadow);animation:pop .3s}
+.mbox h3{margin-bottom:14px;color:var(--gold)}
+.achrow{display:flex;gap:12px;align-items:center;padding:10px;border-radius:12px;margin:6px 0;background:rgba(255,255,255,.04)}
+.achrow.no{opacity:.35;filter:grayscale(1)}
+.achrow .ai{font-size:26px}
+.achrow b{display:block;font-size:14px}
+.achrow span{font-size:12px;color:var(--mut)}
+#toasts{position:fixed;top:70px;right:16px;z-index:120;display:flex;flex-direction:column;gap:8px}
+.toast{padding:12px 18px;border-radius:13px;background:var(--bg2);border:1px solid rgba(255,201,77,.5);box-shadow:var(--shadow);
+  font-size:14px;font-weight:600;animation:tin .35s cubic-bezier(.2,.9,.3,1.3);max-width:300px}
+@keyframes tin{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:110}
+.backbtn{margin:20px 0 4px}
+
+@media(max-width:640px){
+  .rank{min-width:110px}.rank b{font-size:13px}
+  #xpNum{font-size:12px;min-width:56px}
+  .hbtn{width:36px;height:36px;font-size:16px}
+  .nodes{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+
+<header id="hud">
+  <div class="wrap">
+    <div class="rank"><b id="rankName">Стажёр</b><small>твой ранг</small></div>
+    <div class="bar"><i id="xpBar"></i><span id="barTxt">0 XP</span></div>
+    <div id="xpNum">0 XP</div>
+    <div class="hbtns">
+      <button class="hbtn" id="btnAch" title="Достижения">🏆</button>
+      <button class="hbtn" id="btnSnd" title="Звук">🔊</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- HOME -->
+<section id="scr-home" class="screen on">
+  <div class="logo">ПРАВО&nbsp;РБ:&nbsp;КВЕСТ</div>
+  <p class="tagline">Пройди путь от стажёра до легенды юриспруденции: 27 уровней-тем по основам права Республики Беларусь, наглядные схемы, викторины, босс-экзамен и коллекция достижений.</p>
+  <div class="badges">
+    <span class="badge">🗺️ 27 уровней</span>
+    <span class="badge">📊 Схемы к каждой теме</span>
+    <span class="badge">❓ 70+ вопросов</span>
+    <span class="badge">🎴 Карточки-термины</span>
+    <span class="badge">⏱️ Босс: экзамен на время</span>
+  </div>
+  <div class="homebtns">
+    <button class="bigbtn" onclick="show('map')">🚀 Начать квест</button>
+    <button class="bigbtn ghost" onclick="show('glossary')">🎴 Карточки</button>
+  </div>
+  <div class="statrow">
+    <div class="stat"><b id="stDone">0/27</b><span>тем пройдено</span></div>
+    <div class="stat"><b id="stStars">0</b><span>звёзд собрано</span></div>
+    <div class="stat"><b id="stAch">0/8</b><span>достижений</span></div>
+    <div class="stat"><b id="stBest">—</b><span>лучший экзамен</span></div>
+  </div>
+</section>
+
+<!-- MAP -->
+<section id="scr-map" class="screen">
+  <div style="text-align:center;margin:30px 0 4px">
+    <h2 style="font-size:26px">🗺️ Карта квеста</h2>
+    <p style="color:var(--mut);margin-top:6px">Открывай уровни по порядку: сначала теория — потом испытание.</p>
+  </div>
+  <div id="mapNodes"></div>
+  <div style="text-align:center;margin:34px 0">
+    <button class="bigbtn" onclick="startExam()">⚔️ БОСС: Итоговый экзамен</button>
+    <p style="color:var(--mut);font-size:13px;margin-top:10px">12 случайных вопросов · 3 минуты · для победы нужно 10 верных</p>
+  </div>
+</section>
+
+<!-- THEORY -->
+<section id="scr-theory" class="screen">
+  <div style="text-align:center;margin-top:26px"><span class="badge" id="thBadge"></span></div>
+  <div class="tcard" id="thCard"></div>
+  <div class="dots" id="thDots"></div>
+  <div class="tnav">
+    <button class="navbtn" onclick="thNav(-1)">← Назад</button>
+    <button class="navbtn go" id="thNext" onclick="thNav(1)">Далее →</button>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section id="scr-quiz" class="screen">
+  <div class="qhead">
+    <span class="hearts" id="qHearts"></span>
+    <span class="combo" id="qCombo"></span>
+    <span class="badge" id="qProg"></span>
+  </div>
+  <div class="qcard">
+    <div class="qtext" id="qText"></div>
+    <div id="qOpts"></div>
+    <div class="expl" id="qExpl"></div>
+    <div class="qfoot"><button class="navbtn go" id="qNext" style="display:none" onclick="qNext()">Дальше →</button></div>
+  </div>
+</section>
+
+<!-- RESULT -->
+<section id="scr-result" class="screen">
+  <div class="tcard rescard">
+    <div class="remoji" id="resEmoji"></div>
+    <h2 id="resTitle"></h2>
+    <div class="stars" id="resStars"></div>
+    <p class="resline" id="resLine"></p>
+    <div class="homebtns">
+      <button class="navbtn go" id="resAgain" onclick="retryLevel()">🔁 Ещё раз</button>
+      <button class="navbtn" onclick="show('map')">🗺️ На карту</button>
+    </div>
+  </div>
+</section>
+
+<!-- GLOSSARY -->
+<section id="scr-glossary" class="screen">
+  <div style="text-align:center;margin:30px 0 10px">
+    <h2 style="font-size:26px">🎴 Карточки: краткие ответы</h2>
+    <p style="color:var(--mut);margin-top:6px">Нажми на карточку, чтобы перевернуть. Идеально перед контрольной!</p>
+  </div>
+  <div id="glossGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:6px"></div>
+  <div style="text-align:center;margin:26px 0"><button class="navbtn" onclick="show('map')">🗺️ На карту</button></div>
+</section>
+
+<!-- EXAM -->
+<section id="scr-exam" class="screen">
+  <div style="text-align:center;margin-top:22px">
+    <h2 style="font-size:24px">⚔️ Итоговый экзамен</h2>
+    <div class="examtimer" id="examTimer"></div>
+    <p style="color:var(--mut);font-size:13px">Вопрос <span id="examProg"></span> · нужно минимум 10 из 12</p>
+  </div>
+  <div class="qcard">
+    <div class="qtext" id="exText"></div>
+    <div id="exOpts"></div>
+    <div class="expl" id="exExpl"></div>
+    <div class="qfoot"><button class="navbtn go" id="exNext" style="display:none" onclick="exNext()">Дальше →</button></div>
+  </div>
+</section>
+
+<div style="height:60px"></div>
+</main>
+
+<div id="modal"><div class="mbox" id="mbox"></div></div>
+<div id="toasts"></div>
+<canvas id="confetti"></canvas>
+
+<script>
+'use strict';
+/* ================= УТИЛИТЫ И СОСТОЯНИЕ ================= */
+const SKEY='pravoRbQuestV1';
+let S={xp:0,done:{},best:null,sound:true,achs:{},glSeen:{},stars:{}};
+try{const raw=localStorage.getItem(SKEY);if(raw)S=Object.assign(S,JSON.parse(raw));}catch(e){}
+function save(){try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}}
+const $=id=>document.getElementById(id);
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+
+/* ================= SVG-СХЕМЫ (наглядные картинки) ================= */
+function pyrSVG(rows){ // rows: [[label, width, color], ...] сверху вниз
+  let y=18, out='';
+  rows.forEach(([t,w,c])=>{
+    const x=320-w/2;
+    out+=`<rect x="${x}" y="${y}" width="${w}" height="52" rx="10" fill="${c}" opacity="0.88"/>`;
+    out+=`<text x="320" y="${y+32}" text-anchor="middle" font-size="14.5" font-weight="700" fill="#0d1020">${t}</text>`;
+    y+=60;
+  });
+  return `<svg viewBox="0 0 640 ${y+6}" width="640">${out}</svg>`;
+}
+function cardsSVG(items,c){ // items: [label,...] сетка карточек
+  const cols=2, w=300, h=56, gx=20, gy=14;
+  const rows=Math.ceil(items.length/cols);
+  const W=cols*w+gx, H=rows*(h+gy)+6;
+  let out='';
+  items.forEach((t,i)=>{
+    const x=(i%cols)*(w+gx)+10, y=Math.floor(i/cols)*(h+gy)+6;
+    out+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${c}" opacity="0.16" stroke="${c}" stroke-opacity="0.55"/>`;
+    out+=`<text x="${x+w/2}" y="${y+h/2+5}" text-anchor="middle" font-size="13.5" fill="#eef1ff">${t}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" width="640">${out}</svg>`;
+}
+function flowSVG(items,c){ // цепочка со стрелками
+  const n=items.length, w=140, gap=26, h=64, W=n*w+(n-1)*gap+8, y=14;
+  let out='';
+  items.forEach((t,i)=>{
+    const x=i*(w+gap)+4;
+    out+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${c}" opacity="0.18" stroke="${c}" stroke-opacity="0.6"/>`;
+    const words=t.split(' ');
+    const l1=words.slice(0,Math.ceil(words.length/2)).join(' ');
+    const l2=words.slice(Math.ceil(words.length/2)).join(' ');
+    out+=`<text x="${x+w/2}" y="${y+h/2-2}" text-anchor="middle" font-size="12.5" fill="#eef1ff">${l1}</text>`;
+    if(l2)out+=`<text x="${x+w/2}" y="${y+h/2+16}" text-anchor="middle" font-size="12.5" fill="#eef1ff">${l2}</text>`;
+    if(i<n-1)out+=`<path d="M ${x+w+4} ${y+h/2} l 14 0 m -6 -6 l 6 6 l -6 6" stroke="${c}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${h+28}" width="640">${out}</svg>`;
+}
+function vsSVG(lt,li,rt,ri){ // сравнение двух колонок
+  const h=70+li.length*30, W=640;
+  let out=`<rect x="8" y="8" width="304" height="${h-16}" rx="14" fill="#5aa7ff" opacity="0.14" stroke="#5aa7ff" stroke-opacity="0.5"/>
+  <rect x="328" y="8" width="304" height="${h-16}" rx="14" fill="#a97bff" opacity="0.14" stroke="#a97bff" stroke-opacity="0.5"/>
+  <text x="160" y="38" text-anchor="middle" font-size="16" font-weight="800" fill="#8fc1ff">${lt}</text>
+  <text x="480" y="38" text-anchor="middle" font-size="16" font-weight="800" fill="#c9aaff">${rt}</text>`;
+  li.forEach((t,i)=>{out+=`<text x="30" y="${70+i*30}" font-size="13" fill="#eef1ff">• ${t}</text>`;});
+  ri.forEach((t,i)=>{out+=`<text x="350" y="${70+i*30}" font-size="13" fill="#eef1ff">• ${t}</text>`;});
+  return `<svg viewBox="0 0 ${W} ${h+8}" width="640">${out}</svg>`;
+}
+function renderViz(v){
+  if(!v)return '';
+  let svg='';
+  if(v.t==='pyr')svg=pyrSVG(v.r);
+  else if(v.t==='cards')svg=cardsSVG(v.i,v.c||'#ffc94d');
+  else if(v.t==='flow')svg=flowSVG(v.i,v.c||'#3ddc84');
+  else if(v.t==='vs')svg=vsSVG(v.lt,v.li,v.rt,v.ri);
+  return `<div class="vizbox">${svg}</div>`;
+}
+
+/* ================= ГЛАВЫ И ТЕМЫ ================= */
+const CHAPTERS=[
+ {n:'Основы теории права',from:1,to:9,ic:'📘'},
+ {n:'Конституция и публичная власть',from:10,to:18,ic:'🏛️'},
+ {n:'Государственные органы',from:19,to:23,ic:'⚖️'},
+ {n:'Отрасли права',from:24,to:27,ic:'📕'}
+];
+const TOPICS={
+1:{t:'Виды нормативных правовых актов',ic:'📜',th:[
+ {h:'Что такое НПА',p:'<b>Нормативный правовой акт (НПА)</b> — официальный документ, принятый уполномоченным государственным органом. Он содержит общеобязательные правила поведения (нормы права) и рассчитан на <b>неоднократное применение</b> к неопределённому кругу лиц.',v:{t:'pyr',r:[['Конституция РБ',300,'#ffc94d'],['Законы (кодексы и др.)',400,'#5aa7ff'],['Декреты и указы Президента',470,'#a97bff'],['Постановления органов',540,'#3ddc84'],['Приказы, инструкции, правила',600,'#ff8a5c']]}},
+ {h:'НПА или индивидуальный акт?',p:'Важно не путать: нормативный акт содержит правило <b>для многих</b> и действует многократно, а акт применения права касается <b>конкретного лица и ситуации</b>.',ul:['НПА: закон о правилах дорожного движения','Индивидуальный акт: решение суда по конкретному делу','Индивидуальный акт: приказ о приёме работника на работу']}
+],q:[
+ {q:'Какой акт является нормативным правовым?',o:['Приказ о приёме Иванова на работу','Закон о правилах дорожного движения','Решение суда по конкретному делу','Приговор в отношении гражданина П.'],a:1,ex:'НПА содержит правило для многих лиц и применяется многократно. Приказ о приёме, решение суда и приговор — индивидуальные акты.'},
+ {q:'Какой акт обладает высшей юридической силой в Республике Беларусь?',o:['Кодекс','Указ Президента','Конституция','Постановление Совета Министров'],a:2,ex:'Конституция — Основной Закон государства, все иные акты должны ей соответствовать.'},
+ {q:'Декреты Президента могут иметь силу закона…',o:['в любых случаях','в случаях и порядке, установленных Конституцией','только во время войны','только с одобрения ООН'],a:1,ex:'Декреты имеют силу закона в случаях и порядке, установленных Конституцией.'}
+]},
+2:{t:'Социальные нормы',ic:'🤝',th:[
+ {h:'Что регулируют социальные нормы',p:'<b>Социальные нормы</b> — правила поведения, которые складываются в обществе и регулируют отношения между людьми, организациями и государством. Они определяют, что <b>разрешено, запрещено, желательно или обязательно</b>.',ul:['Общий характер — адресованы кругу лиц, а не одному человеку','Регулируют общественные отношения','Имеют форму выражения: закон, обычай, мораль, религия','Обеспечиваются общественным воздействием или гос. принуждением'],v:{t:'cards',i:['Правовые нормы','Моральные нормы','Обычаи','Религиозные нормы','Корпоративные нормы','Нормы общественных организаций'],c:'#3ddc84'}},
+ {h:'Чем право отличается от других норм',p:'Право <b>формально определено</b>, <b>общеобязательно</b>, обеспечивается <b>силой государства</b> и обычно выражено в официальных источниках. Мораль опирается на добро и зло и поддерживается общественным мнением, обычай — на привычке от длительного повторения.',v:{t:'vs',lt:'Право',li:['установлено государством','общеобязательно','сила гос. принуждения','официальные источники'],rt:'Мораль',li:['добро и зло, честь, справедливость','общественное мнение и убеждения','не формализована','внутренние правила человека']}}
+],q:[
+ {q:'Какие нормы обеспечиваются силой государственного принуждения?',o:['Моральные','Религиозные','Правовые','Корпоративные'],a:2,ex:'Только правовые нормы установлены или санкционированы государством и обеспечиваются государственным принуждением.'},
+ {q:'На чём основаны моральные нормы?',o:['На указах Президента','На представлениях о добре и зле, чести и справедливости','На судебных решениях','На уставах организаций'],a:1,ex:'Моральные нормы основаны на добре и зле и обеспечиваются общественным мнением и внутренним убеждением.'},
+ {q:'Правила, вошедшие в привычку в результате длительного повторения, — это…',o:['обычаи','прецеденты','доктрины','договоры'],a:0,ex:'Обычай — правило, вошедшее в привычку в результате длительного повторения; некоторые обычаи признаются источником права.'}
+]},
+3:{t:'Понятие, функции и нормы права',ic:'⚖️',th:[
+ {h:'Понятие права',p:'<b>Право</b> — система общеобязательных, формально определённых норм, установленных или признанных государством, которые регулируют общественные отношения и обеспечиваются возможностью государственного принуждения.',v:{t:'flow',i:['Нормы права','Установлены гос-вом','Общеобязательны','Формально определены'],c:'#ffc94d'}},
+ {h:'Функции права',p:'Право выполняет две группы функций. <b>Регулятивная</b> — упорядочивает общественные отношения. <b>Охранительная</b> — защищает общественные отношения от посягательств.',ul:['Регулятивная (статическая и динамическая)','Охранительная','Воспитательная','Информационная'],v:{t:'vs',lt:'Регулятивная',li:['закрепляет порядок','устанавливает права и обязанности','направляет поведение'],rt:'Охранительная',li:['защита отношений','запреты и санкции','ответственность за нарушение']}}
+],q:[
+ {q:'Право — это система…',o:['рекомендаций и пожеланий государства','общеобязательных, формально определённых норм, установленных государством','правил только для госслужащих','моральных предписаний общества'],a:1,ex:'Право — система общеобязательных, формально определённых норм, установленных или признанных государством.'},
+ {q:'Какая функция права защищает общественные отношения от посягательств?',o:['Регулятивная','Охранительная','Экономическая','Социальная'],a:1,ex:'Охранительная функция защищает общественные отношения; регулятивная — упорядочивает их.'},
+ {q:'Норма права рассчитана на…',o:['однократное применение к конкретному лицу','неоднократное применение к неопределённому кругу лиц','только на органы власти','только на иностранцев'],a:1,ex:'Норма права имеет общий характер: действует многократно для неопределённого круга лиц.'}
+]},
+4:{t:'Источники (формы) права',ic:'📚',th:[
+ {h:'Основные источники права',p:'<b>Источник (форма) права</b> — способ внешнего выражения и закрепления норм права. В Республике Беларусь основной источник — нормативный правовой акт.',v:{t:'cards',i:['Нормативный правовой акт','Правовой обычай','Юридический прецедент (не основной в РБ)','Правовая доктрина','Референдум (законы, принятые народом)','Международные договоры'],c:'#5aa7ff'}},
+ {h:'Иерархия НПА',p:'НПА выстраиваются по юридической силе: <b>Конституция</b> → законы → декреты и указы Президента → постановления Правительства и судов → ведомственные и локальные акты (приказы, инструкции, положения, правила, распоряжения).',v:{t:'flow',i:['Конституция','Законы','Декреты/указы','Постановления','Локальные акты'],c:'#a97bff'}}
+],q:[
+ {q:'Какой источник права является основным в Республике Беларусь?',o:['Правовой прецедент','Нормативный правовой акт','Правовая доктрина','Религиозные тексты'],a:1,ex:'В романо-германской правовой семье, к которой относится Беларусь, основной источник — нормативный правовой акт.'},
+ {q:'К ведомственным и локальным НПА относятся…',o:['Конституция и законы','декреты Президента','приказы, инструкции, положения, правила, распоряжения','международные договоры'],a:2,ex:'Приказы, инструкции, положения, правила и распоряжения действуют в пределах компетенции издавшего органа или организации.'},
+ {q:'Кодекс — это…',o:['обычай','сводный законодательный акт, регулирующий целую отрасль права','постановление министерства','решение суда'],a:1,ex:'Кодекс — сводный закон, в котором систематизированы нормы целой отрасли (например, Гражданский кодекс).'}
+]},
+5:{t:'Общие принципы права',ic:'🧭',th:[
+ {h:'Что такое принципы права',p:'<b>Принципы права</b> — исходные, основополагающие идеи, на которых строится право и правоприменение. Они пронизывают все отрасли и служат ориентиром для законодателя и суда.',v:{t:'cards',i:['Законность','Равенство перед законом','Справедливость','Гуманизм','Свобода договора (в частном праве)','Ответственность за вину'],c:'#ffc94d'}},
+ {h:'Зачем они нужны',p:'Принципы помогают толковать нормы, устранять пробелы и не допускать произвола. Например, принцип <b>законности</b> требует, чтобы все органы и граждане действовали строго по закону, а <b>равенство</b> — чтобы закон был един для всех.',v:{t:'flow',i:['Законность','Равенство','Справедливость','Гуманизм'],c:'#3ddc84'}}
+],q:[
+ {q:'Принципы права — это…',o:['список всех законов страны','исходные основополагающие идеи, на которых строится право','решения высших судов','виды наказаний'],a:1,ex:'Принципы права — основополагающие идеи: законность, равенство, справедливость, гуманизм и др.'},
+ {q:'Что означает принцип законности?',o:['каждый может нарушать закон, если не согласен','все органы и граждане обязаны действовать строго по закону','законы принимает только народ','суды могут игнорировать законы'],a:1,ex:'Законность — требование точного и единообразного исполнения законов всеми субъектами.'},
+ {q:'Гуманизм как принцип права означает…',o:['усиление наказаний','признание человека высшей ценностью, уважение его прав и достоинства','отмену всех наказаний','равенство только для чиновников'],a:1,ex:'Гуманизм — признание человека, его прав и свобод высшей ценностью.'}
+]},
+6:{t:'Правовые семьи (системы)',ic:'🌍',th:[
+ {h:'Основные правовые семьи мира',p:'<b>Правовая семья</b> — группа национальных правовых систем с общими чертами. Беларусь принадлежит к <b>романо-германской</b> семье: главное — писаные нормативные акты и кодексы.',v:{t:'cards',i:['Романо-германская (РБ, Франция, Германия)','Англосаксонская (Великобритания, США)','Религиозная (мусульманское право)','Традиционная (обычное право)'],c:'#5aa7ff'}},
+ {h:'Чем отличаются семьи',p:'В романо-германской семье источником права выступает <b>закон</b>, в англосаксонской — <b>судебный прецедент</b>, в религиозной — священные тексты, в традиционной — обычаи.',v:{t:'vs',lt:'Романо-германская',li:['главный источник — закон','кодификация','писаные НПА'],rt:'Англосаксонская',li:['главный источник — прецедент','решения судов обязательны','нет сплошной кодификации']}}
+],q:[
+ {q:'К какой правовой семье относится Республика Беларусь?',o:['Англосаксонской','Романо-германской','Религиозной','Традиционной'],a:1,ex:'Беларусь — страна романо-германской правовой семьи: основной источник права — нормативный правовой акт.'},
+ {q:'Главный источник права в англосаксонской семье — это…',o:['закон','судебный прецедент','религиозный текст','обычай'],a:1,ex:'В англосаксонской семье (Великобритания, США) ключевую роль играют судебные прецеденты.'}
+]},
+7:{t:'Действие закона во времени, пространстве и по кругу лиц',ic:'⏳',th:[
+ {h:'Во времени',p:'Закон вступает в силу со дня, указанного в самом акте, либо по общему правилу — <b>через 10 дней после официального опубликования</b>, если в нём не установлен иной срок. Прекращает действие после отмены или истечения срока.',v:{t:'flow',i:['Принятие','Опубликование','Вступление в силу','Действие','Отмена'],c:'#ffc94d'}},
+ {h:'В пространстве и по кругу лиц',p:'Законы действуют на <b>всей территории</b> Республики Беларусь, акты местных органов — на соответствующей территории. По кругу лиц — на всех, кто находится на территории страны, с особенностями для иностранцев и лиц без гражданства (например, дипломатический иммунитет).',v:{t:'vs',lt:'В пространстве',li:['вся территория РБ','акты местных органов — на своей территории','территориальный принцип'],rt:'По кругу лиц',li:['все граждане','иностранцы и апатриды','особый статус дипломатов']}}
+],q:[
+ {q:'По общему правилу закон вступает в силу…',o:['в день подписания','через 10 дней после официального опубликования, если иной срок не установлен','через год','никогда'],a:1,ex:'Если срок не указан в акте, он вступает в силу через 10 дней после официального опубликования.'},
+ {q:'На какой территории действуют законы Республики Беларусь?',o:['только в Минске','на всей территории Республики Беларусь','только в судах','за рубежом для всех стран мира'],a:1,ex:'Законы действуют на всей территории государства; акты местных органов — на своей территории.'}
+]},
+8:{t:'Обратная сила закона',ic:'🔙',th:[
+ {h:'Общее правило',p:'Закон <b>не имеет обратной силы</b>: он распространяет действие на отношения, возникшие <b>после</b> его вступления в силу. Это защищает людей от неожиданного наказания за то, что раньше было законным.',v:{t:'flow',i:['Прошлые отношения — старый закон','Новые отношения — новый закон'],c:'#5aa7ff'}},
+ {h:'Исключения',p:'Обратную силу закон имеет, если: <b>1)</b> прямо предусматривает это сам; <b>2)</b> устраняет или смягчает ответственность; <b>3)</b> отменяет наказание. Уголовный закон, <b>ухудшающий</b> положение, обратной силы не имеет.',v:{t:'cards',i:['Закон сам предусматривает обратную силу','Устраняет ответственность','Смягчает ответственность','Отменяет наказание'],c:'#3ddc84'}}
+],q:[
+ {q:'Общее правило: закон обратной силы…',o:['имеет всегда','не имеет','имеет только для депутатов','имеет по решению ООН'],a:1,ex:'По общему правилу закон распространяет действие на отношения, возникшие после его вступления в силу.'},
+ {q:'Уголовный закон, устанавливающий наказуемость деяния или усиливающий наказание,…',o:['имеет обратную силу','обратной силы не имеет','действует только для чиновников','применяется по выбору судьи'],a:1,ex:'Закон, ухудшающий положение лица, обратной силы не имеет. Смягчающий — имеет.'},
+ {q:'Закон смягчает ответственность за деяние. Такой закон…',o:['имеет обратную силу','не действует вовсе','действует только в будущем','применяется только к несовершеннолетним'],a:0,ex:'Законы, устраняющие или смягчающие ответственность, отменяющие наказание, имеют обратную силу.'}
+]},
+9:{t:'Правоотношения, юридическая ответственность, правосознание',ic:'🔗',th:[
+ {h:'Правоотношение',p:'<b>Правоотношение</b> — урегулированное нормами права общественное отношение, участники которого наделены взаимными <b>правами и обязанностями</b>. Структура: субъекты, объект, содержание (права и обязанности).',v:{t:'flow',i:['Субъекты','Объект','Права','Обязанности'],c:'#5aa7ff'}},
+ {h:'Юридическая ответственность',p:'<b>Юридическая ответственность</b> — применение мер государственного принуждения за правонарушение. Виды по отраслям: уголовная, административная, гражданско-правовая, дисциплинарная, материальная.',v:{t:'cards',i:['Уголовная','Административная','Гражданско-правовая','Дисциплинарная','Материальная'],c:'#ff5d73'}},
+ {h:'Правосознание и правовая культура',p:'<b>Правосознание</b> — отношение людей к праву: знание, оценка и готовность следовать нормам. <b>Правовая культура</b> — уровень правовых знаний и уважения к праву в обществе.',ul:['Знание права','Уважение к праву','Привычка соблюдать закон','Правомерное поведение']}
+],q:[
+ {q:'Правоотношение — это…',o:['любое отношение между людьми','урегулированное правом общественное отношение с взаимными правами и обязанностями','отношение только в суде','дружба двух граждан'],a:1,ex:'Правоотношение — урегулированное правом отношение, участники которого имеют права и обязанности.'},
+ {q:'Юридическая ответственность — это…',o:['чувство стыда','применение мер государственного принуждения за правонарушение','обещание не нарушать закон','школьное замечание'],a:1,ex:'Юридическая ответственность — применение мер государственного принуждения за правонарушение.'},
+ {q:'Ответственность за нарушение трудовой дисциплины (выговор, увольнение) — это…',o:['уголовная','административная','дисциплинарная','гражданско-правовая'],a:2,ex:'Дисциплинарная ответственность наступает за нарушение трудовой (служебной) дисциплины.'}
+]},
+10:{t:'Публичное и частное право',ic:'🏛️',th:[
+ {h:'Деление права',p:'<b>Публичное право</b> регулирует отношения «человек — государство», защищает публичные интересы. <b>Частное право</b> защищает интересы отдельных лиц и основано на равенстве и свободе сторон.',v:{t:'vs',lt:'Публичное право',li:['конституционное','административное','уголовное','финансовое'],rt:'Частное право',li:['гражданское','семейное','трудовое','международное частное']}},
+ {h:'Ключевое отличие',p:'В публичном праве стороны <b>не равны</b>: государство обладает властными полномочиями. В частном праве участники <b>равны</b> и действуют по своей воле (свобода договора).',ul:['Публичное: метод власти и подчинения','Частное: равенство, автономия воли','Деление восходит к римскому праву']}
+],q:[
+ {q:'Какая отрасль относится к публичному праву?',o:['Гражданское','Семейное','Уголовное','Трудовое'],a:2,ex:'К публичному праву относятся конституционное, административное, уголовное и финансовое право.'},
+ {q:'В основе частного права лежит…',o:['власть и подчинение','равенство участников и автономия их воли','запрет договоров','только государственные интересы'],a:1,ex:'Частное право основано на равенстве, автономии воли и имущественной самостоятельности участников.'}
+]},
+11:{t:'Конституционное право Республики Беларусь',ic:'🇧🇾',th:[
+ {h:'Ведущая отрасль',p:'<b>Конституционное право</b> — ведущая отрасль права. Оно регулирует основы конституционного строя, права и свободы человека, организацию и деятельность органов государственной власти, избирательную систему.',ul:['Основы конституционного строя','Правовой статус личности','Избирательная система. Референдум','Система высших органов власти','Местное управление и самоуправление'],v:{t:'cards',i:['Основы строя','Права и свободы','Избирательная система','Органы власти','Местное самоуправление','Судебная система'],c:'#ffc94d'}},
+ {h:'Источники отрасли',p:'Главный источник — <b>Конституция Республики Беларусь</b>. Также: законы конституционного характера, декреты и указы Президента, законы о выборах и референдуме.',v:{t:'flow',i:['Конституция','Законы','Декреты и указы','Законы о выборах'],c:'#5aa7ff'}}
+],q:[
+ {q:'Какая отрасль права является ведущей в системе права Республики Беларусь?',o:['Гражданское','Конституционное','Уголовное','Трудовое'],a:1,ex:'Конституционное право — ведущая отрасль: регулирует основы строя, права человека и устройство власти.'},
+ {q:'Главный источник конституционного права Республики Беларусь — это…',o:['Указ Президента','Конституция Республики Беларусь','судебный прецедент','правовой обычай'],a:1,ex:'Основной источник — Конституция, обладающая высшей юридической силой.'}
+]},
+12:{t:'Конституция Республики Беларусь: свойства и структура',ic:'📜',th:[
+ {h:'Свойства Конституции',p:'<b>Конституция</b> — Основной Закон государства. Ей присущи: <b>высшая юридическая сила</b> (все иные акты должны ей соответствовать), учредительный характер, особый порядок принятия и изменения, стабильность.',v:{t:'pyr',r:[['Конституция — высшая сила',420,'#ffc94d'],['Конституционные законы',480,'#5aa7ff'],['Обычные законы',540,'#a97bff'],['Подзаконные акты',580,'#3ddc84']]}},
+ {h:'Структура Конституции',p:'Конституция включает <b>преамбулу</b> (вводную часть), <b>9 разделов</b>, <b>9 глав</b> и <b>156 статей</b>. Раздел I посвящён основам конституционного строя, раздел II — личности, её правам и свободам.',v:{t:'cards',i:['Преамбула — цели и ценности','Раздел I — основы строя','Раздел II — личность, права и свободы','Всего: 9 разделов, 9 глав, 156 статей'],c:'#a97bff'}}
+],q:[
+ {q:'Сколько статей содержит Конституция Республики Беларусь?',o:['96','120','156','200'],a:2,ex:'Конституция состоит из преамбулы, 9 разделов, 9 глав и 156 статей.'},
+ {q:'Какому разделу Конституции посвящены права и свободы личности?',o:['Разделу I','Разделу II','Разделу III','Разделу IX'],a:1,ex:'Раздел II посвящён личности, её правам и свободам; Раздел I — основам конституционного строя.'},
+ {q:'Высшую юридическую силу в Республике Беларусь имеет…',o:['Указ Президента','постановление Совета Министров','Конституция','решение областного Совета'],a:2,ex:'Конституция обладает высшей юридической силой; все иные акты должны ей соответствовать.'}
+]},
+13:{t:'Полномочия органов государственной власти',ic:'🏛️',th:[
+ {h:'Разделение властей',p:'Государственная власть в Республике Беларусь осуществляется на основе <b>разделения её на законодательную, исполнительную и судебную</b>. Государственные органы независимы в пределах своих полномочий.',v:{t:'flow',i:['Законодательная (Парламент)','Исполнительная (Правительство)','Судебная (суды)'],c:'#5aa7ff'}},
+ {h:'Кто есть кто',p:'<b>Президент</b> — Глава государства, гарант Конституции. <b>Парламент</b> — принимает законы. <b>Совет Министров</b> — осуществляет исполнительную власть. <b>Суды</b> — осуществляют правосудие.',v:{t:'cards',i:['Президент — глава государства','ВНС — высший представительный орган народовластия','Парламент — законодательство','Правительство — исполнительная власть','Суды — правосудие'],c:'#ffc94d'}}
+],q:[
+ {q:'На какие ветви делится государственная власть в Республике Беларусь?',o:['законодательную, исполнительную, судебную','президентскую и парламентскую','местную и центральную','внутреннюю и внешнюю'],a:0,ex:'Власть делится на законодательную, исполнительную и судебную (принцип разделения властей).'},
+ {q:'Принятие законов — функция…',o:['Президента','Парламента','Судов','Прокуратуры'],a:1,ex:'Парламент — Национальное собрание — является представительным и законодательным органом.'}
+]},
+14:{t:'Правовой статус личности',ic:'👤',th:[
+ {h:'Гражданство и правосубъектность',p:'Основу правового статуса личности составляют <b>гражданство</b>, <b>правоспособность</b> (способность иметь права) и <b>дееспособность</b> (способность своими действиями осуществлять права и обязанности). Правоспособность — с рождения, полная дееспособность — с 18 лет.',v:{t:'flow',i:['Правоспособность','Дееспособность','Деликтоспособность'],c:'#3ddc84'}},
+ {h:'Права, свободы и обязанности',p:'Права и свободы делятся на группы: <b>личные</b> (жизнь, достоинство, свобода), <b>политические</b> (избирать, объединяться), <b>социально-экономические</b> (труд, собственность, образование, здравоохранение), <b>культурные</b>. Каждому праву соответствуют <b>обязанности</b> (соблюдать законы, платить налоги, беречь природу).',v:{t:'cards',i:['Личные права','Политические права','Социально-экономические права','Культурные права','Обязанности граждан'],c:'#ffc94d'}}
+],q:[
+ {q:'Полная дееспособность в Республике Беларусь наступает…',o:['с рождения','с 14 лет','с 16 лет','с 18 лет'],a:3,ex:'Полная дееспособность — способность своими действиями приобретать права и обязанности — наступает с 18 лет.'},
+ {q:'Право избирать и быть избранным относится к правам…',o:['личным','политическим','социально-экономическим','культурным'],a:1,ex:'Избирательные права — политические права: участвовать в управлении делами государства.'},
+ {q:'Правоспособность физического лица возникает…',o:['с 18 лет','с рождения','с 16 лет','после получения паспорта'],a:1,ex:'Правоспособность — способность иметь права — принадлежит всем и возникает с рождения.'}
+]},
+15:{t:'Разделы Конституции: примеры статей',ic:'📖',th:[
+ {h:'О чём важные статьи',p:'Конституция распределяет нормы по разделам. Примеры: <b>ст. 1</b> — Беларусь — унитарное демократическое социальное правовое государство; <b>ст. 13</b> — собственность; <b>ст. 21–24</b> — равенство и права; <b>ст. 79</b> — статус Президента; <b>ст. 90</b> — Парламент.',v:{t:'cards',i:['Ст. 1 — характеристика государства','Ст. 13 — собственность','Ст. 21–24 — равенство, права','Ст. 79 — Президент','Ст. 90 — Парламент','Ст. 103 — палаты Парламента'],c:'#5aa7ff'}},
+ {h:'Государственные символы',p:'К основам конституционного строя относятся государственные символы: <b>Государственный флаг, Государственный герб, Государственный гимн</b>, а также государственные языки (белорусский и русский) и столица — город Минск.',v:{t:'flow',i:['Флаг','Герб','Гимн','Столица — Минск'],c:'#3ddc84'}}
+],q:[
+ {q:'Согласно Конституции Республика Беларусь является государством…',o:['унитарным демократическим социальным правовым','феодальным','конфедеративным','теократическим'],a:0,ex:'Ст. 1: Беларусь — унитарное демократическое социальное правовое государство.'},
+ {q:'Государственные языки в Республике Беларусь — это…',o:['только белорусский','только русский','белорусский и русский','белорусский, русский и польский'],a:2,ex:'Государственные языки — белорусский и русский (ст. 17 Конституции).'}
+]},
+16:{t:'Избирательная система и референдум',ic:'🗳️',th:[
+ {h:'Принципы избирательного права',p:'Выборы основаны на принципах: <b>всеобщность</b>, <b>равенство</b>, <b>тайна голосования</b>, <b>свобода выборов</b>, <b>прямое избирательное право</b>, <b>добровольность участия</b>.',v:{t:'cards',i:['Всеобщность','Равенство','Тайна голосования','Свобода выборов','Прямое избирательное право','Добровольность участия'],c:'#ffc94d'}},
+ {h:'Референдум',p:'<b>Референдум</b> — голосование граждан по важнейшим вопросам государственной и общественной жизни. Виды: республиканский и местный; обязательный и добровольный (инициативный). На республиканский референдум выносятся важнейшие вопросы, в т.ч. принятие Конституции и изменения к ней.',v:{t:'vs',lt:'Республиканский',li:['вопросы общегосударственного значения','принятие Конституции, изменения к ней','проводится по всей стране'],rt:'Местный',li:['вопросы местного значения','по территории области, района','решает местные вопросы']}},
+ {h:'Что не выносится на референдум',p:'Нельзя выносить на референдум вопросы, <b>ограничивающие или отменяющие права и свободы</b>, вопросы чрезвычайного и военного положения, амнистии и помилования, назначения и освобождения должностных лиц, вопросы компетенции судов.',ul:['Ограничение прав и свобод','Чрезвычайное и военное положение','Амнистия и помилование','Назначение и освобождение должностных лиц','Вопросы, относящиеся к компетенции судов']}
+],q:[
+ {q:'Голосование граждан по важнейшим вопросам государственной и общественной жизни — это…',o:['выборы','референдум','перепись','плебисцит партий'],a:1,ex:'Референдум — голосование граждан по важнейшим вопросам государственной и общественной жизни.'},
+ {q:'Какие вопросы могут выноситься на республиканский референдум?',o:['принятие Конституции и изменения к ней','вопросы амнистии','назначение судей','вопросы военного положения'],a:0,ex:'На республиканский референдум выносятся важнейшие вопросы, включая принятие Конституции и изменения к ней; амнистия, помилование, военное положение — нельзя.'},
+ {q:'Тайна голосования означает…',o:['голосование по почте','исключение контроля за волеизъявлением избирателя','голосование в два тура','обязательное участие'],a:1,ex:'Тайна голосования исключает возможность контроля за волеизъявлением избирателя.'}
+]},
+17:{t:'Полномочия высших органов государственной власти',ic:'🏛️',th:[
+{h:'Президент Республики Беларусь',p:'Глава государства — гарант Конституции, прав и свобод человека и гражданина.',ul:['Гражданин Республики Беларусь не моложе 35 лет','Постоянно проживает в Республике Беларусь не менее 20 лет','Избирается на 5 лет','Обладает верховным представительством страны внутри страны и в международных отношениях']},
+{h:'Основные полномочия Президента',ul:['Назначает республиканские референдумы и выборы','Назначает Премьер-министра (с согласия Палаты представителей)','Подписывает законы, издаёт декреты, указы и распоряжения','Ведёт переговоры и подписывает международные договоры','Осуществляет помилование осуждённых','Является Главнокомандующим Вооружёнными Силами'],v:{t:'cards',c:'--gold',items:['Декреты','Указы','Распоряжения','Директивы']}},
+{h:'Виды правовых актов Президента',p:'Декреты имеют силу закона. Указы — важнейшие акты по основным направлениям политики. Распоряжения — по оперативным вопросам.'}],
+q:[
+{q:'С какого возраста можно избрать Президентом Республики Беларусь?',o:['с 30 лет','с 35 лет','с 40 лет','с 25 лет'],a:1,ex:'Президентом может быть гражданин РБ не моложе 35 лет, проживший в стране не менее 20 лет.'},
+{q:'На какой срок избирается Президент Республики Беларусь?',o:['4 года','5 лет','6 лет','7 лет'],a:1,ex:'Срок полномочий Президента — 5 лет.'},
+{q:'Какие акты Президента имеют силу закона?',o:['Указы','Распоряжения','Декреты','Директивы'],a:2,ex:'Декреты Президента имеют силу закона.'},
+{q:'Кто назначает Премьер-министра?',o:['Совет Министров','Президент с согласия Палаты представителей','Совет Республики','ВНС'],a:1,ex:'Президент назначает Премьер-министра с предварительного согласия Палаты представителей.'}
+]},
+18:{t:'Всебелорусское народное собрание (ВНС)',ic:'👥',th:[
+{h:'Статус ВНС',p:'Всебелорусское народное собрание — высший представительный орган народовластия Республики Беларусь, определяющий стратегические направления развития общества и государства.',v:{t:'pyr',c:'--purple',rows:[['ВНС — высший представительный орган народовластия',100,'--purple'],['Представители граждан, госорганов и общественных объединений',82,'--blue'],['Конституция, выборы, Премьер-министр, отставка Президента',66,'--cyan']]}},
+{h:'Полномочия ВНС',ul:['Рассматривает проекты Конституции и изменений к ней','Назначает выборы Президента','Может досрочно прекратить полномочия Президента','Даёт согласие на назначение Премьер-министра','Формируется из представителей граждан, государственных органов и общественных объединений']},
+{h:'Акты ВНС',p:'ВНС принимает постановления — это форма его нормативных правовых актов.'}],
+q:[
+{q:'Какой орган является высшим представительным органом народовластия?',o:['Парламент','ВНС','Совет Министров','Конституционный Суд'],a:1,ex:'Это Всебелорусское народное собрание (ВНС).'},
+{q:'Какие акты принимает ВНС?',o:['Законы','Постановления ВНС','Указы','Декреты'],a:1,ex:'Форма нормативных правовых актов ВНС — постановления ВНС.'},
+{q:'Из кого формируется ВНС?',o:['Только из депутатов','Из представителей граждан, госорганов и общественных объединений','Только из судей','Только из членов Правительства'],a:1,ex:'ВНС формируется из представителей граждан, государственных органов и общественных объединений.'}
+]},
+19:{t:'Парламент Республики Беларусь',ic:'⚖️',th:[
+{h:'Структура Парламента',p:'Парламент — Национальное собрание Республики Беларусь, представительный и законодательный орган. Срок полномочий — 4 года.',v:{t:'vs',c:'--blue',lt:'Палата представителей',li:'110 депутатов, избираются населением; принимает законы',rt:'Совет Республики',ri:'8 членов от каждой области и г. Минска + 8 назначает Президент; палата территориального представительства'}},
+{h:'Формирование Совета Республики',ul:['По 8 членов избирают Советы депутатов от каждой области и города Минска','8 членов назначает Президент','Общий состав — 64 человека']},
+{h:'Главные функции Парламента',ul:['Принятие законов и внесение изменений в Конституцию','Назначение выборов Президента','Дача согласия на назначение Премьер-министра']}],
+q:[
+{q:'Сколько депутатов в Палате представителей?',o:['64','110','120','260'],a:1,ex:'Палата представителей состоит из 110 депутатов, избираемых населением.'},
+{q:'Сколько членов Совета Республики назначает Президент?',o:['4','6','8','12'],a:2,ex:'Президент назначает 8 членов Совета Республики.'},
+{q:'На какой срок избирается Парламент?',o:['4 года','5 лет','6 лет','3 года'],a:0,ex:'Срок полномочий Национального собрания — 4 года.'},
+{q:'Совет Республики — это палата…',o:['территориального представительства','общенародного представительства','законопроекта','контроля за судами'],a:0,ex:'Совет Республики представляет территориальные интересы: по 8 членов от каждой области и Минска.'}
+]},
+20:{t:'Совет Министров',ic:'🏢',th:[
+{h:'Правительство Республики Беларусь',p:'Совет Министров — Правительство Республики Беларусь, коллегиальный центральный орган государственного управления, осуществляющий исполнительную власть.',ul:['Возглавляет систему органов государственного управления','В состав входят Премьер-министр, его заместители, министры','Подотчётен Президенту и ответственен перед Парламентом']},
+{h:'Основные полномочия',ul:['Разрабатывает и обеспечивает проведение внутренней и внешней политики','Обеспечивает исполнение Конституции, законов, декретов и указов','Управляет государственной собственностью','Разрабатывает и исполняет республиканский бюджет'],v:{t:'flow',c:'--green',items:['Президент','Совет Министров','Министерства и ведомства','Исполнение законов']}},
+{h:'Акты Правительства',p:'Совет Министров издаёт постановления, а Премьер-министр — распоряжения.'}],
+q:[
+{q:'Какой орган осуществляет исполнительную власть в Республике Беларусь?',o:['Парламент','Совет Министров','Конституционный Суд','ВНС'],a:1,ex:'Совет Министров — Правительство, осуществляющее исполнительную власть.'},
+{q:'Какие акты издаёт Совет Министров?',o:['Указы','Декреты','Постановления','Приказы'],a:2,ex:'Совет Министров издаёт постановления, а Премьер-министр — распоряжения.'},
+{q:'Кто возглавляет Совет Министров?',o:['Президент','Премьер-министр','Спикер Палаты представителей','Министр финансов'],a:1,ex:'Правительство возглавляет Премьер-министр.'}
+]},
+21:{t:'Судебная система',ic:'⚖️',th:[
+{h:'Устройство судебной системы',p:'Судебная власть принадлежит судам. Судебная система строится на принципах единства и территориальности.',v:{t:'pyr',c:'--blue',rows:[['Конституционный Суд',100,'--blue'],['Общие суды (Верховный Суд, областные, районные)',82,'--green'],['Хозяйственные суды (экономические споры)',66,'--cyan']]}},
+{h:'Виды судов',ul:['Конституционный Суд — контроль за конституционностью нормативных актов','Общие суды — рассматривают уголовные, гражданские и административные дела','Хозяйственные суды — разрешают экономические споры']},
+{h:'Принципы судебной деятельности',ul:['Законность','Равенство всех перед законом и судом','Независимость судей и подчинение их только закону','Гласность судебного разбирательства','Состязательность и равенство сторон','Презумпция невиновности']}],
+q:[
+{q:'Какой суд контролирует конституционность нормативных актов?',o:['Верховный Суд','Конституционный Суд','Хозяйственный суд','Местный суд'],a:1,ex:'Конституционный Суд осуществляет контроль за конституционностью нормативных правовых актов.'},
+{q:'Хозяйственные суды рассматривают…',o:['уголовные дела','экономические (хозяйственные) споры','семейные споры','дела о правах ребёнка'],a:1,ex:'Хозяйственные суды разрешают экономические споры.'},
+{q:'Что означает презумпция невиновности?',o:['Обвиняемый обязан доказать невиновность','Обвиняемый считается невиновным, пока вина не доказана в законном порядке','Суд не проверяет доказательства','Дело слушается закрыто'],a:1,ex:'Каждый считается невиновным, пока его вина не будет доказана в предусмотренном законом порядке.'},
+{q:'Какой принцип означает, что судьи подчиняются только закону?',o:['Гласность','Независимость судей','Состязательность','Законность'],a:1,ex:'Судьи независимы и подчиняются только закону.'}
+]},
+22:{t:'Местное управление и самоуправление',ic:'🏘️',th:[
+{h:'Структура местного управления',p:'Местное управление и самоуправление осуществляется через Советы депутатов и исполнительные комитеты на территориях областей, районов, городов и сельсоветов.',v:{t:'vs',c:'--cyan',lt:'Советы депутатов',li:'Представительные органы — их избирает население; решают вопросы местного значения',rt:'Исполнительные комитеты',ri:'Исполнительные и распорядительные органы — осуществляют управление на местах'}},
+{h:'Основные функции',ul:['Решение вопросов местного значения (благоустройство, транспорт, ЖКХ)','Обеспечение законности и правопорядка на территории','Соблюдение прав и свобод граждан','Управление коммунальной собственностью']},
+{h:'Принципы',p:'Местное самоуправление — право граждан самостоятельно решать вопросы местного значения. Оно осуществляется через местные референдумы, выборы и органы местного самоуправления.'}],
+q:[
+{q:'Какие органы представляют местное самоуправление?',o:['Советы депутатов','Совет Министров','Конституционный Суд','ВНС'],a:0,ex:'Местные Советы депутатов — представительные органы местного самоуправления, их избирает население.'},
+{q:'Чем являются исполкомы?',o:['Представительными органами','Исполнительными и распорядительными органами','Судами','Надзорными органами'],a:1,ex:'Исполнительные комитеты — исполнительные и распорядительные органы на местах.'},
+{q:'Кого избирает население в систему местной власти?',o:['Министров','Депутатов местных Советов','Судей','Прокуроров'],a:1,ex:'Депутаты местных Советов избираются населением на выборах.'}
+]},
+23:{t:'Финансово-кредитная и банковская системы',ic:'🏦',th:[
+{h:'Двухуровневая банковская система',p:'Банковская система Республики Беларусь состоит из двух уровней.',v:{t:'pyr',c:'--gold',rows:[['1-й уровень: Национальный банк',100,'--gold'],['2-й уровень: коммерческие банки',78,'--green'],['Клиенты: граждане и организации',58,'--blue']]}},
+{h:'Национальный банк',ul:['Центральный банк государства, подотчётен Президенту','Эмиссия наличных денег','Денежно-кредитная политика','Регулирование деятельности банков','Хранение золотовалютных резервов']},
+{h:'Коммерческие банки',p:'Выполняют банковские операции: приём вкладов, кредитование, расчётно-кассовое обслуживание граждан и организаций. Финансовая система включает бюджет, внебюджетные фонды и кредитные ресурсы.'}],
+q:[
+{q:'Сколько уровней имеет банковская система Республики Беларусь?',o:['один','два','три','четыре'],a:1,ex:'Банковская система двухуровневая: Национальный банк + коммерческие банки.'},
+{q:'Какой банк является центральным банком государства?',o:['Беларусбанк','Национальный банк','Приорбанк','Агропромбанк'],a:1,ex:'Национальный банк — центральный банк, он подотчётен Президенту.'},
+{q:'Кто осуществляет эмиссию наличных денег?',o:['Совет Министров','Коммерческие банки','Национальный банк','Министерство финансов'],a:2,ex:'Эмиссию наличных денег осуществляет Национальный банк.'},
+{q:'Чем занимаются коммерческие банки?',o:['Принимают законы','Обслуживают клиентов: вклады, кредиты, расчёты','Осуществляют правосудие','Контролируют выборы'],a:1,ex:'Коммерческие банки выполняют банковские операции: вклады, кредиты, расчётно-кассовое обслуживание.'}
+]},
+24:{t:'Гражданское право',ic:'📄',th:[
+{h:'Что регулирует гражданское право',p:'Гражданское право регулирует имущественные и связанные с ними личные неимущественные отношения участников гражданского оборота.',ul:['Принципы: равенство участников, свобода договора, неприкосновенность собственности','Субъекты: физические лица, юридические лица, государство','Объекты: вещи, деньги, работы, услуги, результаты интеллектуальной деятельности']},
+{h:'Договор и сделка',p:'Сделка — действия граждан и организаций, направленные на установление, изменение или прекращение гражданских прав и обязанностей. Договор — соглашение двух или нескольких лиц об установлении, изменении или прекращении гражданских прав и обязанностей.',v:{t:'flow',c:'--green',items:['Оферта','Акцепт','Заключение договора','Права и обязанности','Ответственность']}},
+{h:'Формы гражданско-правовой ответственности',ul:['Возмещение убытков','Неустойка (штраф, пеня)','Уплата процентов за пользование чужими средствами','Компенсация морального вреда']}],
+q:[
+{q:'Что регулирует гражданское право?',o:['Уголовные наказания','Имущественные и личные неимущественные отношения','Организацию судов','Порядок выборов'],a:1,ex:'Гражданское право регулирует имущественные и связанные с ними личные неимущественные отношения.'},
+{q:'Договор — это…',o:['письменный приказ организации','соглашение двух или нескольких лиц об установлении гражданских прав и обязанностей','нормативный акт Правительства','решение суда'],a:1,ex:'Договор — соглашение двух или нескольких лиц об установлении, изменении или прекращении гражданских прав и обязанностей.'},
+{q:'Какая из перечисленных форм относится к гражданско-правовой ответственности?',o:['Лишение свободы','Штраф в пользу государства','Компенсация морального вреда','Предупреждение'],a:2,ex:'К формам гражданско-правовой ответственности относятся возмещение убытков, неустойка, проценты, компенсация морального вреда.'},
+{q:'Кто является субъектом гражданского права?',o:['Только граждане','Только организации','Физические и юридические лица, государство','Только суды'],a:2,ex:'Субъекты гражданского права — физические лица, юридические лица и государство.'}
+]},
+25:{t:'Семейное право',ic:'💍',th:[
+{h:'Брак и условия его заключения',p:'Брак — добровольный союз мужчины и женщины, который заключается в порядке, установленном законом, с целью создания семьи и порождает взаимные права и обязанности супругов.',ul:['Заключается в органах ЗАГС','Брачный возраст — 18 лет','Условия: взаимное добровольное согласие, отсутствие препятствий']},
+{h:'Расторжение брака',ul:['В органах ЗАГС — по взаимному согласию, если нет несовершеннолетних детей','В суде — при наличии несовершеннолетних детей, при возражении одного из супругов, при споре об имуществе'],v:{t:'vs',c:'--purple',lt:'Расторжение в ЗАГСе',li:'Взаимное согласие супругов, отсутствие несовершеннолетних детей',rt:'Расторжение в суде',ri:'Несовершеннолетние дети, возражение супруга, имущественные споры'}},
+{h:'Права и обязанности супругов',p:'Супруги имеют личные (свобода, выбор фамилии) и имущественные права (совместная собственность, алиментные обязанности). Родители обязаны воспитывать детей и заботиться о них.'}],
+q:[
+{q:'С какого возраста допускается заключение брака?',o:['с 16 лет','с 17 лет','с 18 лет','с 21 года'],a:2,ex:'Брачный возраст — 18 лет.'},
+{q:'Где заключается брак?',o:['В суде','В органах ЗАГС','В исполкоме','У нотариуса'],a:1,ex:'Брак заключается в органах, регистрирующих акты гражданского состояния (ЗАГС).'},
+{q:'В каких случаях брак расторгается в суде?',o:['Всегда по желанию одного супруга','При несовершеннолетних детях или споре об имуществе','Никогда','Только по согласию родителей'],a:1,ex:'В суде брак расторгается при наличии несовершеннолетних детей, возражении супруга или имущественном споре.'},
+{q:'Брак — это союз…',o:['двух дееспособных лиц любого пола','мужчины и женщины с целью создания семьи','родственников','соседей'],a:1,ex:'Брак — добровольный союз мужчины и женщины, заключаемый с целью создания семьи.'}
+]},
+26:{t:'Правовой статус ребёнка',ic:'🧒',th:[
+{h:'Кто считается ребёнком',p:'Ребёнком является каждое физическое лицо до достижения им возраста 18 лет. Права ребёнка закреплены в Конвенции ООН о правах ребёнка и Законе Республики Беларусь «О правах ребёнка».',v:{t:'cards',c:'--cyan',items:['Право на жизнь и охрану здоровья','Право на имя и гражданство','Право на воспитание в семье','Право на защиту от насилия']}},
+{h:'Основные права ребёнка',ul:['Право на жизнь, охрану здоровья и бесплатное медицинское обслуживание','Право на имя, гражданство и достойные условия жизни','Право на воспитание в семье и образование','Право на защиту от эксплуатации, насилия и любых форм унижения','Право на выражение своего мнения']},
+{h:'Защита прав ребёнка',p:'Обязанность защищать права детей лежит на родителях, органах опеки и попечительства, комиссии по делам несовершеннолетних, а также на государстве в целом.'}],
+q:[
+{q:'Кто считается ребёнком по Закону «О правах ребёнка»?',o:['лицо до 14 лет','лицо до 16 лет','лицо до 18 лет','лицо до 21 года'],a:2,ex:'Ребёнком является каждое физическое лицо до достижения 18 лет.'},
+{q:'Каким документом закреплены права ребёнка в Беларуси?',o:['Гражданским кодексом','Законом «О правах ребёнка»','Уголовным кодексом','Постановлением ВНС'],a:1,ex:'Права ребёнка закреплены в Законе Республики Беларусь «О правах ребёнка» и Конвенции ООН о правах ребёнка.'},
+{q:'Какое право относится к правам ребёнка?',o:['Право на помилование','Право на воспитание в семье','Право быть избранным в Парламент','Право заключать договоры'],a:1,ex:'Ребёнок имеет право на воспитание в семье, образование, охрану здоровья и защиту от насилия.'}
+]},
+27:{t:'Уголовное право',ic:'🚔',th:[
+{h:'Преступление и его признаки',p:'Преступление — совершённое виновно общественно опасное деяние (действие или бездействие), запрещённое уголовным законом под угрозой наказания.',ul:['Общественная опасность','Противоправность','Виновность','Наказуемость'],v:{t:'pyr',c:'--red',rows:[['Преступление',100,'--red'],['Общественная опасность • Противоправность',80,'--gold'],['Виновность • Наказуемость',60,'--blue']]}},
+{h:'Состав преступления',ul:['Объект — общественные отношения, охраняемые уголовным законом','Объективная сторона — само деяние и его последствия','Субъект — вменяемое лицо, достигшее возраста уголовной ответственности','Субъективная сторона — вина (умысел или неосторожность)']},
+{h:'Категории преступлений и наказания',p:'По степени тяжести преступления делятся на не представляющие большой общественной опасности, менее тяжкие, тяжкие и особо тяжкие.',ul:['Наказания: общественные работы, штраф, арест, ограничение свободы, лишение свободы, пожизненное заключение','Соучастие: исполнитель, организатор, подстрекатель, пособник','Обстоятельства, исключающие преступность: необходимая оборона, крайняя необходимость, задержание преступника']},
+{h:'Принципы уголовной ответственности',p:'Законность, равенство перед законом, неотвратимость ответственности, личная виновная ответственность, справедливость, гуманизм.'}],
+q:[
+{q:'Сколько основных признаков имеет преступление?',o:['два','три','четыре','пять'],a:2,ex:'Четыре признака: общественная опасность, противоправность, виновность, наказуемость.'},
+{q:'Какой признак означает запрет деяния уголовным законом?',o:['Виновность','Противоправность','Наказуемость','Общественная опасность'],a:1,ex:'Противоправность — деяние запрещено уголовным законом.'},
+{q:'Что относится к элементам состава преступления?',o:['Объект, объективная сторона, субъект, субъективная сторона','Судья, прокурор, адвокат','Закон, декрет, указ','Загс, суд, банк'],a:0,ex:'Состав: объект, объективная сторона, субъект, субъективная сторона.'},
+{q:'Что такое необходимая оборона?',o:['Совершение преступления','Обстоятельство, исключающее преступность деяния','Форма соучастия','Вид наказания'],a:1,ex:'Необходимая оборона исключает преступность деяния при защите от общественно опасного посягательства.'},
+{q:'Кто не является соучастником преступления?',o:['Исполнитель','Организатор','Подстрекатель','Судья, рассматривающий дело'],a:3,ex:'Соучастники: исполнитель, организатор, подстрекатель, пособник.'}
+]}
+};
+const GLOSSARY=[
+{t:'Нормативный акт',d:'Официальный документ компетентного органа государства, содержащий нормы права: закон, декрет, указ, постановление.'},
+{t:'Право',d:'Система общеобязательных, формально определённых норм, установленных государством и обеспеченных его принуждением.'},
+{t:'Правоотношение',d:'Общественное отношение, урегулированное нормами права, участники которого имеют субъективные права и юридические обязанности.'},
+{t:'Юридическая ответственность',d:'Применение мер государственного принуждения к лицу, совершившему правонарушение.'},
+{t:'Конституция',d:'Основной закон государства, обладающий высшей юридической силой и закрепляющий основы конституционного строя, права и свободы человека.'},
+{t:'Референдум',d:'Всенародное голосование граждан по важнейшим вопросам государственной и общественной жизни.'},
+{t:'Договор',d:'Соглашение двух или нескольких лиц об установлении, изменении или прекращении гражданских прав и обязанностей.'},
+{t:'Преступление',d:'Совершённое виновно общественно опасное деяние, запрещённое уголовным законом под угрозой наказания.'},
+{t:'Правоспособность',d:'Способность лица иметь права и нести обязанности — возникает с рождения.'},
+{t:'Дееспособность',d:'Способность лица своими действиями приобретать и осуществлять права, создавать обязанности и исполнять их.'},
+{t:'Правонарушение',d:'Виновное противоправное общественно опасное деяние, за которое предусмотрена юридическая ответственность.'},
+{t:'Декрет',d:'Нормативный правовой акт Президента, имеющий силу закона.'},
+{t:'Кодекс',d:'Систематизированный законодательный акт, объединяющий нормы одной отрасли права.'},
+{t:'Юридический факт',d:'Конкретное жизненное обстоятельство, с которым связано возникновение, изменение или прекращение правоотношений.'}
+];
+const ACHS=[
+{ic:'🌱',t:'Первые шаги',d:'Пройти первый уровень'},
+{ic:'💎',t:'Идеально',d:'Пройти уровень без ошибок'},
+{ic:'🔥',t:'Комбо x3',d:'Три правильных ответа подряд'},
+{ic:'⚡',t:'Комбо x5',d:'Пять правильных ответов подряд'},
+{ic:'🌗',t:'На полпути',d:'Пройти половину уровней'},
+{ic:'🎓',t:'Выпускник',d:'Пройти все 27 уровней'},
+{ic:'👑',t:'Босс побеждён',d:'Сдать экзамен-контрольную'},
+{ic:'📖',t:'Эрудит',d:'Просмотреть все карточки глоссария'}
+];
+const RANKS=[
+{xp:0,t:'Стажёр',ic:'🌱'},
+{xp:150,t:'Консультант',ic:'📋'},
+{xp:400,t:'Младший юрист',ic:'📚'},
+{xp:800,t:'Юрист',ic:'💼'},
+{xp:1300,t:'Адвокат',ic:'🛡️'},
+{xp:1900,t:'Прокурор',ic:'⚔️'},
+{xp:2600,t:'Магистр права',ic:'🏛️'},
+{xp:3400,t:'Легенда юриспруденции',ic:'👑'}
+];
+/* ================= ЗВУК ================= */
+let AC=null;
+function tone(f,dur,type,vol,delay){
+  if(!S.sound)return;
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+(delay||0);
+    o.type=type||'sine';o.frequency.setValueAtTime(f,t);
+    g.gain.setValueAtTime(vol||0.12,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur);
+  }catch(e){}
+}
+const sOK=()=>{tone(660,.12,'sine',.12);tone(880,.18,'sine',.1,.09)};
+const sBAD=()=>{tone(220,.25,'sawtooth',.08);tone(160,.3,'sawtooth',.06,.12)};
+const sWIN=()=>{[523,659,784,1047].forEach((f,i)=>tone(f,.22,'triangle',.11,i*.12))};
+const sLVL=()=>{[392,523,659].forEach((f,i)=>tone(f,.18,'triangle',.1,i*.1))};
+const sFAIL=()=>{[330,262,196].forEach((f,i)=>tone(f,.3,'sawtooth',.07,i*.15))};
+
+/* ================= ЗВЁЗДНЫЙ ФОН ================= */
+const starCv=document.getElementById('stars'),sctx=starCv.getContext('2d');
+let starArr=[];
+function starInit(){
+  starCv.width=innerWidth;starCv.height=innerHeight;
+  starArr=Array.from({length:120},()=>({x:Math.random()*starCv.width,y:Math.random()*starCv.height,r:Math.random()*1.6+.4,s:Math.random()*.35+.08,tw:Math.random()*Math.PI*2}));
+}
+starInit();addEventListener('resize',starInit);
+(function starLoop(){
+  sctx.clearRect(0,0,starCv.width,starCv.height);
+  starArr.forEach(st=>{
+    st.y-=st.s;st.tw+=.03;
+    if(st.y<-4)st.y=starCv.height+4;
+    const a=.35+.45*Math.abs(Math.sin(st.tw));
+    sctx.fillStyle='rgba(255,255,255,'+a.toFixed(2)+')';
+    sctx.beginPath();sctx.arc(st.x,st.y,st.r,0,7);sctx.fill();
+  });
+  requestAnimationFrame(starLoop);
+})();
+
+/* ================= HUD / НАВИГАЦИЯ ================= */
+function rankOf(xp){let r=RANKS[0];for(const x of RANKS){if(xp>=x.xp)r=x;}return r;}
+function nextRank(xp){for(const x of RANKS){if(xp<x.xp)return x;}return null;}
+function refreshHUD(){
+  const r=rankOf(S.xp),n=nextRank(S.xp);
+  document.getElementById('rankName').textContent=r.ic+' '+r.t;
+  const lo=r.xp,hi=n?n.xp:lo+1;
+  const pct=n?Math.min(100,Math.round((S.xp-lo)/(hi-lo)*100)):100;
+  document.getElementById('xpBar').style.width=pct+'%';
+  document.getElementById('barTxt').textContent=n?(r.t+' → '+n.t):'Максимум!';
+  document.getElementById('xpNum').textContent=S.xp+' XP';
+  document.getElementById('btnSnd').textContent=S.sound?'🔊':'🔇';
+}
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+  document.getElementById('scr-'+id).classList.add('on');
+  window.scrollTo({top:0});
+  if(id==='home')refreshHome();
+  if(id==='map')buildMap();
+  if(id==='glossary')buildGlossary();
+}
+function refreshHome(){
+  const done=Object.keys(S.done).length,total=Object.keys(TOPICS).length;
+  const stars=Object.values(S.stars).reduce((a,b)=>a+b,0);
+  const ach=Object.values(S.achs).filter(Boolean).length;
+  document.getElementById('stDone').textContent=done+'/'+total;
+  document.getElementById('stStars').textContent=stars+'/'+(total*3);
+  document.getElementById('stAch').textContent=ach+'/'+ACHS.length;
+  document.getElementById('stBest').textContent=S.best?S.best+'%':'—';
+}
+
+/* ================= КАРТА УРОВНЕЙ ================= */
+function isUnlocked(id){return id===1||!!S.done[id-1];}
+function buildMap(){
+  const map=document.getElementById('mapNodes');map.innerHTML='';
+  CHAPTERS.forEach(ch=>{
+    const h=document.createElement('div');h.className='chaphead';h.textContent=ch.ic+' '+ch.n;map.appendChild(h);
+    for(let id=ch.from;id<=ch.to;id++){
+      const tp=TOPICS[id],d=document.createElement('div');
+      const done=!!S.done[id],un=isUnlocked(id);
+      d.className='node'+(done?' done':'')+(un?'':' locked');
+      d.innerHTML='<span class="ni">'+tp.ic+'</span><div style="flex:1"><div class="nt">'+id+'. '+esc(tp.t)+'</div>'+
+        '<div class="ns">'+(done?'★'.repeat(S.stars[id]||0)+'☆'.repeat(3-(S.stars[id]||0)):(un?'Открыт':'🔒 Закрыт'))+'</div></div>'+
+        (done?'':'<span class="lock">'+(un?'▶':'🔒')+'</span>');
+      if(un)d.onclick=()=>openTheory(id);
+      map.appendChild(d);
+    }
+  });
+}
+
+/* ================= ТЕОРИЯ ================= */
+let curId=null,slide=0;
+function openTheory(id){curId=id;slide=0;show('theory');renderTheory();}
+function renderTheory(){
+  const tp=TOPICS[curId],th=tp.th;
+  const s=th[slide];
+  document.getElementById('thBadge').textContent=tp.ic+' '+curId+'. '+tp.t;
+  let html='';
+  if(s.h)html+='<h3 style="margin:0 0 10px">'+esc(s.h)+'</h3>';
+  if(s.p)html+='<p style="line-height:1.55">'+esc(s.p)+'</p>';
+  if(s.ul)html+='<ul style="line-height:1.7;padding-left:20px;margin:8px 0">'+s.ul.map(li=>'<li>'+esc(li)+'</li>').join('')+'</ul>';
+  if(s.v)html+=renderViz(s.v);
+  document.getElementById('thCard').innerHTML=html;
+  const dots=document.getElementById('thDots');dots.innerHTML='';
+  th.forEach((_,i)=>{const d=document.createElement('i');if(i===slide)d.className='on';dots.appendChild(d);});
+  document.getElementById('thNext').textContent=slide<th.length-1?'Далее →':'Пройти уровень ▶';
+  document.getElementById('thNext').disabled=false;
+}
+function thNav(d){
+  const th=TOPICS[curId].th;
+  if(d>0){
+    if(slide<th.length-1){slide++;sLVL();renderTheory();}
+    else openQuiz(curId);
+  }else if(slide>0){slide--;renderTheory();}
+  else show('map');
+}
+
+/* ================= ВИКТОРИНА ================= */
+let quiz=null;
+function openQuiz(id){
+  const pool=shuffle(TOPICS[id].q.slice()).slice(0,3);
+  quiz={id,qs:pool,i:0,ok:0,hearts:3,combo:0,maxCombo:0};
+  show('quiz');renderQ();
+}
+function renderQ(){
+  const st=quiz,q=st.qs[st.i];
+  document.getElementById('qHearts').textContent='❤️'.repeat(st.hearts)+'🖤'.repeat(3-st.hearts);
+  document.getElementById('qCombo').textContent=st.combo>1?'🔥 x'+st.combo:'';
+  document.getElementById('qProg').textContent='Вопрос '+(st.i+1)+'/'+st.qs.length;
+  document.getElementById('qText').textContent=q.q;
+  const box=document.getElementById('qOpts');box.innerHTML='';
+  document.getElementById('qExpl').style.display='none';
+  document.getElementById('qNext').style.display='none';
+  q.o.forEach((opt,idx)=>{
+    const b=document.createElement('button');b.className='opt';b.textContent=opt;
+    b.onclick=()=>answer(idx,b);box.appendChild(b);
+  });
+}
+function answer(idx,btn){
+  const st=quiz,q=st.qs[st.i];
+  document.querySelectorAll('#qOpts .opt').forEach((b,i)=>{
+    b.onclick=null;
+    if(i===q.a)b.classList.add('ok');
+    else if(i===idx&&idx!==q.a)b.classList.add('bad');
+  });
+  const ex=document.getElementById('qExpl');
+  if(idx===q.a){
+    st.ok++;st.combo++;st.maxCombo=Math.max(st.maxCombo,st.combo);
+    if(st.combo>=3)unlock('combo3');
+    if(st.combo>=5)unlock('combo5');
+    sOK();
+  }else{
+    st.hearts--;st.combo=0;sBAD();
+  }
+  ex.textContent=q.ex;ex.style.display='block';
+  document.getElementById('qHearts').textContent='❤️'.repeat(Math.max(0,st.hearts))+'🖤'.repeat(3-Math.max(0,st.hearts));
+  document.getElementById('qCombo').textContent=st.combo>1?'🔥 x'+st.combo:'';
+  document.getElementById('qNext').style.display='inline-block';
+  document.getElementById('qNext').textContent=(st.hearts<=0||st.i===st.qs.length-1)?'Завершить':'Дальше →';
+}
+function qNext(){
+  const st=quiz;
+  if(st.hearts>0&&st.i<st.qs.length-1){st.i++;renderQ();}
+  else finishQuiz();
+}
+function finishQuiz(){
+  const st=quiz,total=st.qs.length;
+  const allOk=st.ok===total&&st.hearts>0;
+  const stars=allOk&&st.hearts===3?3:(st.ok===total?2:(st.ok>=total-1?1:0));
+  const pass=stars>0;
+  if(pass){
+    const gained=10+stars*5+st.maxCombo*2;
+    S.xp+=gained;
+    if(!S.done[st.id]||stars>(S.stars[st.id]||0))S.stars[st.id]=Math.max(S.stars[st.id]||0,stars);
+    S.done[st.id]=true;
+    unlock('first');
+    if(allOk&&st.hearts===3)unlock('perfect');
+    if(Object.keys(S.done).length>=14)unlock('half');
+    if(Object.keys(S.done).length>=27)unlock('all');
+    save();refreshHUD();
+  }
+  showResult(pass?'✅':'💔',
+    pass?(stars===3?'Идеально!':'Уровень пройден!'):'Уровень не пройден',
+    stars,'Правильных ответов: '+st.ok+' из '+total+(pass?' · +'+(10+stars*5+st.maxCombo*2)+' XP':' · Попробуй ещё раз!'));
+  if(pass&&stars===3)confettiBurst();
+  (pass?sWIN:sFAIL)();
+}
+function showResult(emoji,title,stars,line){
+  document.getElementById('resEmoji').textContent=emoji;
+  document.getElementById('resTitle').textContent=title;
+  document.getElementById('resStars').textContent='★'.repeat(stars)+'☆'.repeat(3-stars);
+  document.getElementById('resLine').textContent=line;
+  show('result');
+}
+function retryLevel(){if(quiz)openQuiz(quiz.id);else show('map');}
+
+/* ================= ГЛОССАРИЙ ================= */
+function buildGlossary(){
+  const g=document.getElementById('glossGrid');
+  if(g.dataset.built)return;
+  GLOSSARY.forEach((c,i)=>{
+    const f=document.createElement('div');f.className='flip';
+    f.innerHTML='<div class="flipin"><div class="face front"><small>Термин '+(i+1)+'</small><b>'+esc(c.t)+'</b><span style="color:var(--mut);font-size:12px">нажми, чтобы перевернуть</span></div>'+
+      '<div class="face back"><b style="color:var(--gold)">'+esc(c.t)+'</b><p style="font-size:13.5px;line-height:1.5;margin:6px 0 0">'+esc(c.d)+'</p></div></div>';
+    f.onclick=()=>{
+      f.classList.toggle('on');
+      if(f.classList.contains('on')){
+        S.glSeen[i]=true;
+        if(GLOSSARY.every((_,k)=>S.glSeen[k]))unlock('flash');
+        save();
+      }
+    };
+    g.appendChild(f);
+  });
+  g.dataset.built='1';
+}
+
+/* ================= ЭКЗАМЕН-БОСС ================= */
+let exam=null;
+function startExam(){
+  const done=Object.keys(S.done).length;
+  if(done<5){toast('⚔️ Сначала пройди хотя бы 5 уровней!');return;}
+  const all=[];Object.keys(TOPICS).forEach(id=>TOPICS[id].q.forEach(q=>all.push(q)));
+  exam={qs:shuffle(all).slice(0,12),i:0,ok:0,cur:null,time:180,timer:null};
+  show('exam');
+  document.getElementById('exExpl').style.display='none';
+  document.getElementById('exNext').style.display='none';
+  renderExam();
+  exam.timer=setInterval(()=>{
+    exam.time--;
+    updateExamTimer();
+    if(exam.time<=0)finishExam();
+  },1000);
+}
+function updateExamTimer(){
+  const m=Math.floor(exam.time/60),s=exam.time%60;
+  const el=document.getElementById('examTimer');
+  el.textContent='⏱ '+m+':'+String(s).padStart(2,'0');
+  el.style.color=exam.time<30?'var(--red)':'var(--gold)';
+}
+function renderExam(){
+  const st=exam,q=st.qs[st.i];
+  document.getElementById('examProg').textContent=(st.i+1)+' из 12';
+  document.getElementById('exText').textContent=q.q;
+  document.getElementById('exExpl').style.display='none';
+  document.getElementById('exNext').style.display='none';
+  const box=document.getElementById('exOpts');box.innerHTML='';
+  q.o.forEach((opt,idx)=>{
+    const b=document.createElement('button');b.className='opt';b.textContent=opt;
+    b.onclick=()=>exAnswer(idx);box.appendChild(b);
+  });
+}
+function exAnswer(idx){
+  const st=exam,q=st.qs[st.i];
+  document.querySelectorAll('#exOpts .opt').forEach((b,i)=>{
+    b.onclick=null;
+    if(i===q.a)b.classList.add('ok');
+    else if(i===idx)b.classList.add('bad');
+  });
+  if(idx===q.a){st.ok++;sOK();}else sBAD();
+  const ex=document.getElementById('exExpl');
+  ex.textContent=q.ex;ex.style.display='block';
+  document.getElementById('exNext').style.display='inline-block';
+  document.getElementById('exNext').textContent=st.i===11?'Завершить':'Дальше →';
+}
+function exNext(){
+  const st=exam;
+  if(st.i<11){st.i++;renderExam();}else finishExam();
+}
+function finishExam(){
+  if(!exam)return;
+  clearInterval(exam.timer);
+  const st=exam,pct=Math.round(st.ok/12*100);
+  const pass=st.ok>=10;
+  if(pct>(S.best||0))S.best=pct;
+  if(pass){S.xp+=120;unlock('boss');}
+  save();refreshHUD();
+  showResult(pass?'👑':'☠️',pass?'Контрольная сдана!':'Экзамен провален',
+    pass?3:0,pass?'Правильных: '+st.ok+'/12 · +120 XP':'Правильных: '+st.ok+'/12 · нужно минимум 10. Готовься и возвращайся!');
+  if(pass)confettiBurst();else sFAIL();
+  exam=null;
+}
+
+/* ================= ДОСТИЖЕНИЯ / ТОСТЫ / МОДАЛ ================= */
+const AKEY=['first','perfect','combo3','combo5','half','all','boss','flash'];
+function unlock(key){
+  if(S.achs[key])return;
+  S.achs[key]=true;save();
+  const a=ACHS[AKEY.indexOf(key)]||ACHS[0];
+  toast('🏆 Достижение: '+a.t);
+  sLVL();
+}
+function toast(msg){
+  const t=document.createElement('div');t.className='toast';t.textContent=msg;
+  document.getElementById('toasts').appendChild(t);
+  setTimeout(()=>t.classList.add('out'),2600);
+  setTimeout(()=>t.remove(),3000);
+}
+function openAchs(){
+  const done=Object.keys(S.done).length;
+  document.getElementById('mbox').innerHTML='<h3 style="margin:0 0 12px">🏆 Достижения ('+Object.values(S.achs).filter(Boolean).length+'/'+ACHS.length+')</h3>'+
+    ACHS.map((a,i)=>'<div class="achrow" style="opacity:'+(S.achs[AKEY[i]]?1:.35)+'">'+
+      '<span style="font-size:22px">'+a.ic+'</span><div><b>'+a.t+'</b><div style="color:var(--mut);font-size:12px">'+a.d+'</div></div></div>').join('')+
+    '<div style="text-align:center;margin-top:10px"><button class="navbtn go" onclick="closeModal()">Ок</button></div>';
+  document.getElementById('modal').classList.add('on');
+}
+function closeModal(){document.getElementById('modal').classList.remove('on');}
+
+/* ================= КОНФЕТТИ ================= */
+const conf=document.getElementById('confetti'),cctx=conf.getContext('2d');
+let confArr=[],confAnim=null;
+function confettiBurst(){
+  conf.width=innerWidth;conf.height=innerHeight;
+  confArr=Array.from({length:140},()=>({
+    x:Math.random()*conf.width,y:-20-Math.random()*conf.height*.3,
+    vx:(Math.random()-.5)*3,vy:2+Math.random()*3.5,
+    s:4+Math.random()*6,rot:Math.random()*7,vr:(Math.random()-.5)*.3,
+    c:['#ffc94d','#3ddc84','#5aa7ff','#a97bff','#ff5d73','#4de3d1'][Math.floor(Math.random()*6)]
+  }));
+  if(confAnim)cancelAnimationFrame(confAnim);
+  confettiTick();
+}
+function confettiTick(){
+  cctx.clearRect(0,0,conf.width,conf.height);
+  let alive=0;
+  confArr.forEach(p=>{
+    p.x+=p.vx;p.y+=p.vy;p.vy+=.05;p.rot+=p.vr;
+    if(p.y<conf.height+30)alive++;
+    cctx.save();cctx.translate(p.x,p.y);cctx.rotate(p.rot);
+    cctx.fillStyle=p.c;cctx.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);cctx.restore();
+  });
+  if(alive>0)confAnim=requestAnimationFrame(confettiTick);
+  else cctx.clearRect(0,0,conf.width,conf.height);
+}
+
+/* ================= ИНИЦИАЛИЗАЦИЯ ================= */
+document.getElementById('btnAch').onclick=openAchs;
+document.getElementById('btnSnd').onclick=()=>{S.sound=!S.sound;save();refreshHUD();if(S.sound)sOK();};
+document.getElementById('modal').onclick=e=>{if(e.target.id==='modal')closeModal();};
+refreshHUD();refreshHome();show('home');
+</script>
+</body>
+</html>
