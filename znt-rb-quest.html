@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ЗНиТ РБ: КВЕСТ — игровой тренажёр</title>
+<style>
+:root{
+  --bg:#0b0e1d; --bg2:#121631; --card:rgba(255,255,255,.055); --line:rgba(255,255,255,.11);
+  --tx:#eef1ff; --mut:#9aa3c7;
+  --gold:#ffb02e; --green:#3ddc84; --red:#ff5d73; --blue:#5aa7ff; --purple:#a97bff; --cyan:#4de3d1;
+  --r:18px; --shadow:0 18px 50px rgba(0,0,0,.45);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;
+  background:
+    radial-gradient(1100px 600px at 85% -10%, rgba(255,93,115,.14), transparent 60%),
+    radial-gradient(900px 500px at -10% 20%, rgba(255,176,46,.12), transparent 60%),
+    radial-gradient(800px 600px at 50% 110%, rgba(61,220,132,.10), transparent 60%),
+    var(--bg);
+  color:var(--tx); min-height:100vh; overflow-x:hidden;
+}
+#stars{position:fixed;inset:0;z-index:-1;opacity:.55}
+.wrap{max-width:1060px;margin:0 auto;padding:0 18px}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+::selection{background:rgba(255,176,46,.35)}
+
+/* ---------- HUD ---------- */
+#hud{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);
+  background:rgba(11,14,29,.78);border-bottom:1px solid var(--line)}
+#hud .wrap{display:flex;align-items:center;gap:14px;padding:10px 18px}
+.rank{display:flex;flex-direction:column;min-width:170px}
+.rank b{font-size:15px;letter-spacing:.4px;color:var(--gold)}
+.rank small{color:var(--mut);font-size:11px}
+.bar{flex:1;height:14px;background:rgba(255,255,255,.08);border-radius:99px;overflow:hidden;position:relative;border:1px solid var(--line)}
+.bar i{display:block;height:100%;width:0%;border-radius:99px;
+  background:linear-gradient(90deg,var(--gold),#ff9d3d);transition:width .6s cubic-bezier(.2,.8,.2,1);
+  box-shadow:0 0 14px rgba(255,176,46,.55)}
+.bar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.hbtns{display:flex;gap:8px}
+.hbtn{width:42px;height:42px;border-radius:12px;background:var(--card);border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;font-size:19px;transition:.2s}
+.hbtn:hover{background:rgba(255,255,255,.12);transform:translateY(-2px)}
+#xpNum{font-weight:800;color:var(--gold);font-size:15px;min-width:74px;text-align:right}
+
+/* ---------- screens ---------- */
+.screen{display:none;animation:pop .35s cubic-bezier(.2,.9,.3,1.2)}
+.screen.on{display:block}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+
+/* ---------- hero ---------- */
+#scr-home{padding:56px 0 40px;text-align:center}
+.logo{font-size:clamp(38px,7vw,72px);font-weight:900;letter-spacing:1px;line-height:1.05;
+  background:linear-gradient(90deg,var(--gold),var(--red) 40%,var(--purple) 75%,var(--blue));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 6px 24px rgba(255,93,115,.35))}
+.tagline{margin:16px auto 6px;max-width:640px;color:var(--mut);font-size:17px;line-height:1.55}
+.badges{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:22px 0 30px}
+.badge{padding:8px 15px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:13px;color:var(--mut)}
+.bigbtn{display:inline-flex;align-items:center;gap:12px;padding:17px 42px;border-radius:16px;font-size:19px;font-weight:800;
+  color:#1a1405;background:linear-gradient(135deg,var(--gold),#ff9d3d);box-shadow:0 10px 32px rgba(255,157,61,.4);transition:.2s}
+.bigbtn:hover{transform:translateY(-3px) scale(1.02);box-shadow:0 16px 44px rgba(255,157,61,.55)}
+.bigbtn.ghost{background:var(--card);color:var(--tx);border:1px solid var(--line);box-shadow:none}
+.homebtns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.statrow{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:36px}
+.stat{min-width:130px;padding:16px 22px;border-radius:var(--r);background:var(--card);border:1px solid var(--line)}
+.stat b{display:block;font-size:26px;color:var(--gold)}
+.stat span{font-size:12px;color:var(--mut)}
+
+/* ---------- chapters / map ---------- */
+.chap{margin:26px 0}
+.chap h3{display:flex;align-items:center;gap:10px;font-size:17px;margin-bottom:14px;color:var(--purple)}
+.chap h3 .cn{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--purple),var(--blue));
+  display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff}
+.nodes{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.chaphead{grid-column:1/-1;font-weight:700;color:var(--gold);margin:14px 0 2px;letter-spacing:.4px}
+.node{position:relative;padding:14px 12px;border-radius:15px;background:var(--card);border:1px solid var(--line);
+  text-align:left;transition:.18s;display:flex;flex-direction:column;gap:6px;min-height:96px}
+.node:hover{transform:translateY(-3px);border-color:rgba(255,201,77,.5)}
+.node .ni{font-size:22px}
+.node .nt{font-size:12.5px;line-height:1.35;font-weight:600}
+.node .ns{font-size:11px;color:var(--gold);letter-spacing:1px}
+.node.locked{opacity:.42;filter:grayscale(.7);cursor:not-allowed}
+.node.locked:hover{transform:none;border-color:var(--line)}
+.node.done{border-color:rgba(61,220,132,.45)}
+.node .lock{position:absolute;top:10px;right:10px;font-size:13px}
+
+/* ---------- theory ---------- */
+.tcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:24px;margin:16px 0;box-shadow:var(--shadow)}
+.tcard h2{font-size:21px;margin-bottom:12px;display:flex;gap:10px;align-items:center}
+.tcard p{color:#cfd6f5;line-height:1.65;font-size:15px;margin-bottom:10px}
+.tcard ul{list-style:none;margin:6px 0 10px}
+.tcard li{padding:7px 12px 7px 34px;position:relative;color:#dfe4fb;line-height:1.5;font-size:14.5px}
+.tcard li::before{content:'⚖';position:absolute;left:8px;opacity:.75}
+.tcard li b{color:var(--gold)}
+.vizbox{margin:16px 0;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:14px;padding:14px;overflow-x:auto}
+.vizbox svg{display:block;margin:0 auto;max-width:100%}
+.tnav{display:flex;gap:12px;justify-content:space-between;margin-top:18px;flex-wrap:wrap}
+.navbtn{padding:13px 26px;border-radius:13px;font-weight:700;font-size:15px;background:var(--card);border:1px solid var(--line);transition:.2s}
+.navbtn:hover{background:rgba(255,255,255,.12)}
+.navbtn.go{background:linear-gradient(135deg,var(--green),#22b86a);color:#04150c;border:none;box-shadow:0 8px 26px rgba(61,220,132,.35)}
+.dots{display:flex;gap:7px;justify-content:center;margin:14px 0 2px}
+.dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.18)}
+.dots i.on{background:var(--gold);box-shadow:0 0 8px rgba(255,201,77,.7)}
+
+/* ---------- quiz ---------- */
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:22px 0 8px;flex-wrap:wrap}
+.hearts{font-size:20px;letter-spacing:3px}
+.combo{font-weight:800;color:var(--cyan)}
+.qcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:26px;box-shadow:var(--shadow)}
+.qtext{font-size:19px;font-weight:700;line-height:1.5;margin-bottom:18px}
+.opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 16px;margin:9px 0;border-radius:13px;
+  background:rgba(255,255,255,.05);border:1.5px solid var(--line);font-size:15px;line-height:1.4;transition:.15s}
+.opt:hover:not(:disabled){border-color:rgba(90,167,255,.6);background:rgba(90,167,255,.1);transform:translateX(4px)}
+.opt:disabled{cursor:default}
+.opt .ol{min-width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.09);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+.opt.ok{border-color:var(--green);background:rgba(61,220,132,.16)}
+.opt.bad{border-color:var(--red);background:rgba(255,93,115,.16)}
+.expl{display:none;margin-top:14px;padding:13px 16px;border-radius:12px;background:rgba(90,167,255,.1);border:1px solid rgba(90,167,255,.35);color:#d7e3ff;font-size:14px;line-height:1.55}
+.expl.show{display:block;animation:pop .3s}
+.qfoot{display:flex;justify-content:flex-end;margin-top:16px}
+
+/* ---------- result ---------- */
+.rescard{text-align:center;padding:44px 24px}
+.rescard .remoji{font-size:64px;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.rescard h2{font-size:30px;margin:12px 0 6px}
+.rescard .stars{font-size:40px;letter-spacing:6px;margin:12px 0}
+.resline{color:var(--mut);font-size:16px;margin-bottom:20px}
+
+/* ---------- glossary ---------- */
+.flip{perspective:1000px;height:190px;cursor:pointer;margin:10px 0}
+.flipin{position:relative;width:100%;height:100%;transition:transform .6s;transform-style:preserve-3d}
+.flip.on .flipin{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;border-radius:var(--r);padding:22px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;border:1px solid var(--line)}
+.face.front{background:linear-gradient(135deg,rgba(169,123,255,.2),rgba(90,167,255,.14))}
+.face.front b{font-size:19px}
+.face.front small{margin-top:10px;color:var(--mut);font-size:11px;letter-spacing:1px}
+.face.back{background:linear-gradient(135deg,rgba(61,220,132,.16),rgba(77,227,209,.12));transform:rotateY(180deg);font-size:14px;line-height:1.55;color:#e2f7ec}
+
+/* ---------- exam ---------- */
+.examtimer{font-size:26px;font-weight:900;color:var(--red);text-align:center;margin:10px 0}
+.examtimer.calm{color:var(--green)}
+
+/* ---------- modal / toasts / confetti ---------- */
+#modal{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;background:rgba(5,7,16,.75);backdrop-filter:blur(6px);padding:18px}
+#modal.on{display:flex}
+.mbox{background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:28px;max-width:460px;width:100%;box-shadow:var(--shadow);animation:pop .3s}
+.mbox h3{margin-bottom:14px;color:var(--gold)}
+.achrow{display:flex;gap:12px;align-items:center;padding:10px;border-radius:12px;margin:6px 0;background:rgba(255,255,255,.04)}
+.achrow.no{opacity:.35;filter:grayscale(1)}
+.achrow .ai{font-size:26px}
+.achrow b{display:block;font-size:14px}
+.achrow span{font-size:12px;color:var(--mut)}
+#toasts{position:fixed;top:70px;right:16px;z-index:120;display:flex;flex-direction:column;gap:8px}
+.toast{padding:12px 18px;border-radius:13px;background:var(--bg2);border:1px solid rgba(255,201,77,.5);box-shadow:var(--shadow);
+  font-size:14px;font-weight:600;animation:tin .35s cubic-bezier(.2,.9,.3,1.3);max-width:300px}
+@keyframes tin{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:110}
+.backbtn{margin:20px 0 4px}
+
+@media(max-width:640px){
+  .rank{min-width:110px}.rank b{font-size:13px}
+  #xpNum{font-size:12px;min-width:56px}
+  .hbtn{width:36px;height:36px;font-size:16px}
+  .nodes{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+
+<header id="hud">
+  <div class="wrap">
+    <div class="rank"><b id="rankName">Стажёр</b><small>твой ранг</small></div>
+    <div class="bar"><i id="xpBar"></i><span id="barTxt">0 XP</span></div>
+    <div id="xpNum">0 XP</div>
+    <div class="hbtns">
+      <button class="hbtn" id="btnAch" title="Достижения">🏆</button>
+      <button class="hbtn" id="btnSnd" title="Звук">🔊</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- HOME -->
+<section id="scr-home" class="screen on">
+  <div class="logo">ЗНиТ&nbsp;РБ:&nbsp;КВЕСТ</div>
+  <p class="tagline">Пройди путь от новобранца до легенды МЧС: 17 уровней-тем по защите населения и территорий Республики Беларусь, наглядные схемы, викторины, босс-зачёт и коллекция достижений.</p>
+  <div class="badges">
+    <span class="badge">🗺️ 17 уровней</span>
+    <span class="badge">📊 Схемы к каждой теме</span>
+    <span class="badge">❓ 70+ вопросов</span>
+    <span class="badge">🎴 Карточки-термины</span>
+    <span class="badge">⏱️ Босс: экзамен на время</span>
+  </div>
+  <div class="homebtns">
+    <button class="bigbtn" onclick="show('map')">🚀 Начать квест</button>
+    <button class="bigbtn ghost" onclick="show('glossary')">🎴 Карточки</button>
+  </div>
+  <div class="statrow">
+    <div class="stat"><b id="stDone">0/17</b><span>тем пройдено</span></div>
+    <div class="stat"><b id="stStars">0</b><span>звёзд собрано</span></div>
+    <div class="stat"><b id="stAch">0/8</b><span>достижений</span></div>
+    <div class="stat"><b id="stBest">—</b><span>лучший экзамен</span></div>
+  </div>
+</section>
+
+<!-- MAP -->
+<section id="scr-map" class="screen">
+  <div style="text-align:center;margin:30px 0 4px">
+    <h2 style="font-size:26px">🗺️ Карта квеста</h2>
+    <p style="color:var(--mut);margin-top:6px">Открывай уровни по порядку: сначала теория — потом испытание.</p>
+  </div>
+  <div id="mapNodes"></div>
+  <div style="text-align:center;margin:34px 0">
+    <button class="bigbtn" onclick="startExam()">⚔️ БОСС: Итоговый экзамен</button>
+    <p style="color:var(--mut);font-size:13px;margin-top:10px">12 случайных вопросов · 3 минуты · для победы нужно 10 верных</p>
+  </div>
+</section>
+
+<!-- THEORY -->
+<section id="scr-theory" class="screen">
+  <div style="text-align:center;margin-top:26px"><span class="badge" id="thBadge"></span></div>
+  <div class="tcard" id="thCard"></div>
+  <div class="dots" id="thDots"></div>
+  <div class="tnav">
+    <button class="navbtn" onclick="thNav(-1)">← Назад</button>
+    <button class="navbtn go" id="thNext" onclick="thNav(1)">Далее →</button>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section id="scr-quiz" class="screen">
+  <div class="qhead">
+    <span class="hearts" id="qHearts"></span>
+    <span class="combo" id="qCombo"></span>
+    <span class="badge" id="qProg"></span>
+  </div>
+  <div class="qcard">
+    <div class="qtext" id="qText"></div>
+    <div id="qOpts"></div>
+    <div class="expl" id="qExpl"></div>
+    <div class="qfoot"><button class="navbtn go" id="qNext" style="display:none" onclick="qNext()">Дальше →</button></div>
+  </div>
+</section>
+
+<!-- RESULT -->
+<section id="scr-result" class="screen">
+  <div class="tcard rescard">
+    <div class="remoji" id="resEmoji"></div>
+    <h2 id="resTitle"></h2>
+    <div class="stars" id="resStars"></div>
+    <p class="resline" id="resLine"></p>
+    <div class="homebtns">
+      <button class="navbtn go" id="resAgain" onclick="retryLevel()">🔁 Ещё раз</button>
+      <button class="navbtn" onclick="show('map')">🗺️ На карту</button>
+    </div>
+  </div>
+</section>
+
+<!-- GLOSSARY -->
+<section id="scr-glossary" class="screen">
+  <div style="text-align:center;margin:30px 0 10px">
+    <h2 style="font-size:26px">🎴 Карточки: краткие ответы</h2>
+    <p style="color:var(--mut);margin-top:6px">Нажми на карточку, чтобы перевернуть. Идеально перед зачётом!</p>
+  </div>
+  <div id="glossGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:6px"></div>
+  <div style="text-align:center;margin:26px 0"><button class="navbtn" onclick="show('map')">🗺️ На карту</button></div>
+</section>
+
+<!-- EXAM -->
+<section id="scr-exam" class="screen">
+  <div style="text-align:center;margin-top:22px">
+    <h2 style="font-size:24px">⚔️ Итоговый экзамен</h2>
+    <div class="examtimer" id="examTimer"></div>
+    <p style="color:var(--mut);font-size:13px">Вопрос <span id="examProg"></span> · нужно минимум 10 из 12</p>
+  </div>
+  <div class="qcard">
+    <div class="qtext" id="exText"></div>
+    <div id="exOpts"></div>
+    <div class="expl" id="exExpl"></div>
+    <div class="qfoot"><button class="navbtn go" id="exNext" style="display:none" onclick="exNext()">Дальше →</button></div>
+  </div>
+</section>
+
+<div style="height:60px"></div>
+</main>
+
+<div id="modal"><div class="mbox" id="mbox"></div></div>
+<div id="toasts"></div>
+<canvas id="confetti"></canvas>
+
+<script>
+'use strict';
+/* ================= УТИЛИТЫ И СОСТОЯНИЕ ================= */
+const SKEY='zntRbQuestV1';
+let S={xp:0,done:{},best:null,sound:true,achs:{},glSeen:{},stars:{}};
+try{const raw=localStorage.getItem(SKEY);if(raw)S=Object.assign(S,JSON.parse(raw));}catch(e){}
+function save(){try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}}
+const $=id=>document.getElementById(id);
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+
+/* ================= SVG-СХЕМЫ (наглядные картинки) ================= */
+function pyrSVG(rows){ // rows: [[label, width, color], ...] сверху вниз
+  let y=18, out='';
+  rows.forEach(([t,w,c])=>{
+    const x=320-w/2;
+    out+=`<rect x="${x}" y="${y}" width="${w}" height="52" rx="10" fill="${c}" opacity="0.88"/>`;
+    out+=`<text x="320" y="${y+32}" text-anchor="middle" font-size="14.5" font-weight="700" fill="#0d1020">${t}</text>`;
+    y+=60;
+  });
+  return `<svg viewBox="0 0 640 ${y+6}" width="640">${out}</svg>`;
+}
+function cardsSVG(items,c){ // items: [label,...] сетка карточек
+  const cols=2, w=300, h=56, gx=20, gy=14;
+  const rows=Math.ceil(items.length/cols);
+  const W=cols*w+gx, H=rows*(h+gy)+6;
+  let out='';
+  items.forEach((t,i)=>{
+    const x=(i%cols)*(w+gx)+10, y=Math.floor(i/cols)*(h+gy)+6;
+    out+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${c}" opacity="0.16" stroke="${c}" stroke-opacity="0.55"/>`;
+    out+=`<text x="${x+w/2}" y="${y+h/2+5}" text-anchor="middle" font-size="13.5" fill="#eef1ff">${t}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" width="640">${out}</svg>`;
+}
+function flowSVG(items,c){ // цепочка со стрелками
+  const n=items.length, w=140, gap=26, h=64, W=n*w+(n-1)*gap+8, y=14;
+  let out='';
+  items.forEach((t,i)=>{
+    const x=i*(w+gap)+4;
+    out+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${c}" opacity="0.18" stroke="${c}" stroke-opacity="0.6"/>`;
+    const words=t.split(' ');
+    const l1=words.slice(0,Math.ceil(words.length/2)).join(' ');
+    const l2=words.slice(Math.ceil(words.length/2)).join(' ');
+    out+=`<text x="${x+w/2}" y="${y+h/2-2}" text-anchor="middle" font-size="12.5" fill="#eef1ff">${l1}</text>`;
+    if(l2)out+=`<text x="${x+w/2}" y="${y+h/2+16}" text-anchor="middle" font-size="12.5" fill="#eef1ff">${l2}</text>`;
+    if(i<n-1)out+=`<path d="M ${x+w+4} ${y+h/2} l 14 0 m -6 -6 l 6 6 l -6 6" stroke="${c}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${h+28}" width="640">${out}</svg>`;
+}
+function vsSVG(lt,li,rt,ri){ // сравнение двух колонок
+  const h=70+li.length*30, W=640;
+  let out=`<rect x="8" y="8" width="304" height="${h-16}" rx="14" fill="#5aa7ff" opacity="0.14" stroke="#5aa7ff" stroke-opacity="0.5"/>
+  <rect x="328" y="8" width="304" height="${h-16}" rx="14" fill="#a97bff" opacity="0.14" stroke="#a97bff" stroke-opacity="0.5"/>
+  <text x="160" y="38" text-anchor="middle" font-size="16" font-weight="800" fill="#8fc1ff">${lt}</text>
+  <text x="480" y="38" text-anchor="middle" font-size="16" font-weight="800" fill="#c9aaff">${rt}</text>`;
+  li.forEach((t,i)=>{out+=`<text x="30" y="${70+i*30}" font-size="13" fill="#eef1ff">• ${t}</text>`;});
+  ri.forEach((t,i)=>{out+=`<text x="350" y="${70+i*30}" font-size="13" fill="#eef1ff">• ${t}</text>`;});
+  return `<svg viewBox="0 0 ${W} ${h+8}" width="640">${out}</svg>`;
+}
+function renderViz(v){
+  if(!v)return '';
+  let svg='';
+  if(v.t==='pyr')svg=pyrSVG(v.r);
+  else if(v.t==='cards')svg=cardsSVG(v.i,v.c||'#ffc94d');
+  else if(v.t==='flow')svg=flowSVG(v.i,v.c||'#3ddc84');
+  else if(v.t==='vs')svg=vsSVG(v.lt,v.li,v.rt,v.ri);
+  return `<div class="vizbox">${svg}</div>`;
+}
+
+/* ================= ГЛАВЫ И ТЕМЫ ================= */
+const CHAPTERS=[
+ {n:'ЧС: понятия и система',from:1,to:6,ic:'⚠️'},
+ {n:'Природные и техногенные опасности',from:7,to:10,ic:'🌪️'},
+ {n:'Пожарная безопасность',from:11,to:13,ic:'🔥'},
+ {n:'Защита населения',from:14,to:17,ic:'🛡️'}
+];
+const TOPICS={
+1:{t:'ЧС: основные понятия',ic:'⚠️',th:[
+ {h:'Что такое ЧС',p:'<b>Чрезвычайная ситуация (ЧС)</b> — обстановка, сложившаяся в результате аварии, катастрофы, стихийного бедствия или иного бедствия, которые повлекли или могут повлечь <b>человеческие жертвы</b>, ущерб здоровью людей и окружающей среде, <b>значительные материальные потери</b> и нарушение условий жизнедеятельности.',v:{t:'cards',i:['Человеческие жертвы','Ущерб здоровью','Материальный ущерб','Нарушение жизнедеятельности'],c:'#ff5d73'}},
+ {h:'Авария или катастрофа?',p:'Ключевое различие — <b>гибель людей</b>. <b>Авария</b> — опасное происшествие, которое приводит к разрушению зданий, техники, нарушению производственного процесса, но <b>не связано с гибелью людей</b>. <b>Катастрофа</b> — крупная авария, повлекшая <b>человеческие жертвы</b> и значительный ущерб.',v:{t:'vs',lt:'Авария',li:['угроза жизни и здоровью','разрушение зданий и техники','нарушение производства','без гибели людей'],rt:'Катастрофа',ri:['крупная авария','человеческие жертвы','значительный ущерб','уничтожение ценностей']}},
+ {h:'ЧС-событие, опасность и риск',p:'<b>ЧС-событие</b> — событие природного или техногенного происхождения, отклоняющееся от нормы и негативно влияющее на жизнь людей и природу. <b>Опасность</b> — вероятность наступления процессов и явлений, которые могут стать причиной ЧС. <b>Безопасность</b> — состояние защищённости, при котором с определённой вероятностью исключено проявление опасностей.',ul:['Первичные ЧС — космические, природные, климатические','Вторичные ЧС — возникают в результате деятельности человека','Зона ЧС — территория, где сложилась чрезвычайная ситуация','Предупреждение ЧС — заблаговременное уменьшение риска','Ликвидация ЧС — аварийно-спасательные работы, устранение последствий']}
+],q:[
+ {q:'Что такое чрезвычайная ситуация?',o:['Любое отключение электричества в доме','Обстановка с угрозой жизни людей, ущербом и нарушением жизнедеятельности','Любое дорожно-транспортное происшествие','Прогноз погоды с дождём'],a:1,ex:'ЧС — обстановка, сложившаяся в результате аварии, катастрофы или стихийного бедствия с жертвами, ущербом и нарушением жизнедеятельности.'},
+ {q:'Чем катастрофа отличается от аварии?',o:['Масштабом территории','Наличием человеческих жертв','Типом разрушенных зданий','Временем года'],a:1,ex:'Катастрофа — крупная авария, повлекшая человеческие жертвы; авария с гибелью людей не связана.'},
+ {q:'ЧС, возникшие в результате деятельности человека, называют…',o:['первичными','вторичными','природными','космическими'],a:1,ex:'Вторичные ЧС возникают в результате жизнедеятельности человека; первичные — космические, природные, климатические.'},
+ {q:'Опасность — это…',o:['состояние полной защищённости','вероятность наступления процессов и явлений, которые могут стать причиной ЧС','результат ликвидации ЧС','вид оповещения населения'],a:1,ex:'Опасность — вероятность наступления процессов, явлений и происшествий, способных явиться причиной ЧС.'}
+]},
+2:{t:'Источники и причины ЧС',ic:'🧭',th:[
+ {h:'Виды источников ЧС',p:'<b>Источник ЧС</b> — явление или процесс, в результате которого на определённой территории возникает ЧС. По происхождению их делят на несколько групп.',v:{t:'cards',i:['Природные явления','Техногенные явления','Биолого-социальные','Экологические','Военные конфликты'],c:'#ffb02e'}},
+ {h:'Причины возникновения ЧС',p:'Причины делят на <b>внешние</b> (воздействие природных явлений, военные конфликты, террористические акты) и <b>внутренние</b>, связанные с деятельностью человека и состоянием техники.',ul:['Низкое качество строительных материалов и конструкций','Ошибки на стадии разработки и проектирования производств','Нарушение технологических процессов','Низкая дисциплина, нарушение техники безопасности','Военные конфликты и террористические акты'],v:{t:'vs',lt:'Внешние',li:['природные явления','военные конфликты','терро­ристические акты'],rt:'Внутренние',li:['ошибки проектирования','нарушение технологий','низкая дисциплина','дефекты техники']}}
+],q:[
+ {q:'Какое из перечисленного относится к внешним причинам ЧС?',o:['Нарушение технологического процесса','Природные явления','Ошибка оператора','Низкое качество материалов'],a:1,ex:'Внешние факторы — природные явления, военные конфликты, террористические акты; остальные — внутренние причины.'},
+ {q:'Источник ЧС — это…',o:['территория, где произошла авария','явление или процесс, в результате которого на территории возникает ЧС','государственный орган управления','система оповещения'],a:1,ex:'Источник ЧС — явление или процесс, в результате которого на определённой территории создаётся ЧС для людей.'},
+ {q:'«Низкая дисциплина и нарушение техники безопасности» — это причина…',o:['внешняя','внутренняя','стихийная','военная'],a:1,ex:'Это внутренние причины, связанные с деятельностью и ошибками человека.'}
+]},
+3:{t:'Классификация ЧС',ic:'📊',th:[
+ {h:'По масштабам распространения',p:'В Беларуси ЧС делят по числу пострадавших, нарушенной жизнедеятельности и материальному ущербу (в базовых величинах).',v:{t:'pyr',r:[['Локальная: ≤10 пострадавших',320,'#3ddc84'],['Местная: 10–50 пострадавших',420,'#ffb02e'],['Региональная: 50–500',520,'#ff8a5c'],['Республиканская: >500',620,'#ff5d73'],['Трансграничная: за пределы РБ',700,'#a97bff']]}},
+ {h:'По скорости развития',p:'От скорости зависит, сколько времени есть на реагирование.',v:{t:'flow',i:['Внезапные (взрыв, землетрясение)','Быстрые (пожар, выброс химии)','Умеренные (половодье)','Медленные (засуха, эпидемия)'],c:'#4de3d1'}},
+ {h:'Конфликтные и бесконтликтные',p:'<b>Конфликтные</b> ЧС связаны с противостоянием людей: война, экономический или религиозный конфликт. <b>Бесконтликтные</b> — все остальные: природные, техногенные, экологические ЧС без противостояния.',v:{t:'vs',lt:'Конфликтные',li:['война','экономические взрывы','религиозные конфликты'],rt:'Бесконтликтные',li:['стихийные бедствия','техногенные аварии','эпидемии']}}
+],q:[
+ {q:'Сколько пострадавших допускает локальная ЧС?',o:['не более 10 человек','от 10 до 50','от 50 до 500','более 500'],a:0,ex:'Локальная ЧС: пострадало не более 10 человек, жизнедеятельность нарушена до 100 человек, ущерб 40–100 базовых величин.'},
+ {q:'Землетрясение и взрыв — это ЧС по скорости развития…',o:['умеренные','медленно развивающиеся','внезапные','плавные'],a:2,ex:'Внезапные ЧС — взрыв, землетрясение; пожары и выбросы химических веществ — быстровозникающие.'},
+ {q:'ЧС, которая выходит за пределы Республики Беларусь, называют…',o:['местной','региональной','республиканской','трансграничной'],a:3,ex:'Трансграничная ЧС выходит за пределы РБ, либо ЧС за рубежом затрагивает территорию Беларуси.'},
+ {q:'Война и религиозный конфликт относятся к ЧС…',o:['бесконтликтным','конфликтным','природным','техногенным'],a:1,ex:'Конфликтные ЧС связаны с противостоянием: война, экономический взрыв, религиозные и социальные конфликты.'}
+]},
+4:{t:'Законы и нормативная база',ic:'⚖️',th:[
+ {h:'Правовая основа защиты',p:'<b>Правовую основу</b> обеспечения защиты от ЧС составляет <b>Конституция Республики Беларусь</b> — право человека на жизнь, охрану здоровья и благоприятную окружающую среду. Основной закон отрасли — <b>Закон № 141-З от 5 мая 1998 г. «О защите населения и территорий от ЧС природного и техногенного характера»</b>.',v:{t:'pyr',r:[['Конституция РБ',300,'#ffb02e'],['Закон № 141-З (1998) — защита от ЧС',480,'#ff5d73'],['Закон № 183-З (2006) — гражданская оборона',460,'#5aa7ff'],['Законы о пожарной и промышленной безопасности',540,'#3ddc84'],['Постановления Совмина, акты МЧС',600,'#a97bff']]}},
+ {h:'Права и обязанности граждан',p:'Граждане <b>имеют право</b> на защиту жизни и здоровья, информацию о риске, компенсацию вреда. <b>Обязаны</b> соблюдать меры безопасности, выполнять требования органов управления и изучать способы защиты.',ul:['Закон «О пожарной безопасности»','Закон «О промышленной безопасности»','Закон «О радиационной безопасности»','Закон «О санитарно-эпидемическом благополучии»','Закон «Об охране окружающей среды»','Закон «Об охране труда» и Трудовой кодекс']}
+],q:[
+ {q:'Какой закон является основным в области защиты населения от ЧС?',o:['Закон «Об охране труда»','Закон № 141-З от 5 мая 1998 г. «О защите населения и территорий от ЧС»','Закон «Об охране окружающей среды»','Гражданский кодекс'],a:1,ex:'Закон № 141-З от 5 мая 1998 г. определяет правовые основы защиты населения, полномочия органов, права и обязанности граждан.'},
+ {q:'Что составляет правовую основу обеспечения защиты от ЧС?',o:['Гражданский кодекс','Конституция Республики Беларусь','Трудовой кодекс','Международные конвенции'],a:1,ex:'Правовую основу составляет Конституция РБ: право на жизнь, охрану здоровья, благоприятную окружающую среду.'},
+ {q:'Закон «О гражданской обороне» (№ 183-З) был принят…',o:['5 мая 1998 г.','27 ноября 2006 г.','1 января 2000 г.','27 июля 1990 г.'],a:1,ex:'Закон РБ от 27 ноября 2006 г. № 183-З «О гражданской обороне».'},
+ {q:'Что обязаны делать граждане в области защиты от ЧС?',o:['Только сообщать о ЧС','Соблюдать меры безопасности, выполнять требования органов управления, изучать способы защиты','Самостоятельно ликвидировать аварии','Платить специальный налог'],a:1,ex:'Граждане обязаны соблюдать меры безопасности, выполнять требования органов управления и изучать способы защиты от ЧС.'}
+]},
+5:{t:'ГСЧС: государственная система',ic:'🏛️',th:[
+ {h:'Что такое ГСЧС',p:'<b>ГСЧС</b> — Государственная система предупреждения и ликвидации чрезвычайных ситуаций. Она объединяет республиканские органы госуправления, местные органы и организации, обеспечивающие планирование и проведение мероприятий по предупреждению и ликвидации ЧС. В РБ ГСЧС и гражданская оборона <b>объединены в единую общегосударственную систему</b>.',v:{t:'pyr',r:[['Республиканский уровень',300,'#ffb02e'],['Территориальный уровень',400,'#ff5d73'],['Местный уровень',500,'#5aa7ff'],['Объектовый уровень',600,'#3ddc84']]}},
+ {h:'Цель, состав и режимы',p:'<b>Цель</b> — предупреждение ЧС, снижение ущерба и потерь, защита населения, территорий, окружающей среды и экономики, быстрое устранение последствий. Руководит системой <b>МЧС</b> — Министерство по чрезвычайным ситуациям.',ul:['Органы управления: МЧС, областные управления, районные отделы','Силы и средства: аварийно-спасательные службы, пожарные отряды, медформирования','Системы мониторинга, оповещения и информирования','Финансовые и материальные резервы','Режимы: повседневной деятельности, повышенной готовности, ЧС']}
+],q:[
+ {q:'Сколько уровней имеет ГСЧС?',o:['два','три','четыре','пять'],a:2,ex:'Четыре уровня: республиканский, территориальный, местный и объектовый.'},
+ {q:'Какое министерство руководит системой ГСЧС в Беларуси?',o:['Минздрав','МЧС','Минобороны','МВД'],a:1,ex:'МЧС — Министерство по чрезвычайным ситуациям; оно участвует в обеспечении ГСЧС, гражданской обороны и мониторинга ЧС.'},
+ {q:'Назовите режимы функционирования ГСЧС.',o:['Дневной и ночной','Зимний и летний','Повседневный, повышенной готовности, ЧС','Штатный и нештатный'],a:2,ex:'Режимы: повседневной деятельности, повышенной готовности и чрезвычайной ситуации (в отдельных случаях — военное положение).'},
+ {q:'Цель ГСЧС — это…',o:['контроль за мигрантами','предупреждение ЧС, снижение ущерба и защита населения и территорий','обучение школьников правилам дорожного движения','сбор налогов на безопасность'],a:1,ex:'Цель — предупреждение ЧС, снижение ущерба и потерь, защита населения, территорий, среды и экономики, ликвидация последствий.'}
+]},
+6:{t:'Гражданская оборона',ic:'🛡️',th:[
+ {h:'Понятие и задачи ГО',p:'<b>Гражданская оборона (ГО)</b> — система мероприятий по подготовке к защите и по защите населения, территорий, материальных и культурных ценностей от опасностей, возникающих при <b>ведении военных действий</b> или вследствие этих действий.',ul:['Обучение населения способам защиты','Оповещение об опасностях','Эвакуация населения и ценностей','Предоставление убежищ и СИЗ','Светомаскировка','Медицинская и противоэпидемическая защита','Борьба с пожарами, аварийно-спасательные работы']},
+ {h:'ГО и ГСЧС: в чём разница',p:'<b>ГСЧС</b> работает прежде всего в мирное время: аварии, стихийные бедствия. <b>ГО</b> — об опасностях военного времени. На практике в Беларуси силы и средства обеих систем <b>используются совместно</b> — они объединены в единую систему.',v:{t:'vs',lt:'ГСЧС',li:['мирное время','аварии и катастрофы','стихийные бедствия'],rt:'Гражданская оборона',li:['военное время','опасности военных действий','эвакуация и убежища']}}
+],q:[
+ {q:'Гражданская оборона защищает население от опасностей…',o:['мирного времени','возникающих при ведении военных действий или вследствие них','только природного характера','бытовых травм'],a:1,ex:'ГО — система мероприятий по защите от опасностей, возникающих при ведении военных действий или вследствие этих действий.'},
+ {q:'Чем занимается ГСЧС прежде всего?',o:['ЧС мирного времени: авариями и стихийными бедствиями','боевыми действиями','защитой границ','космическими программами'],a:0,ex:'ГСЧС — прежде всего ЧС мирного времени (аварии, стихийные бедствия), ГО — опасности военного времени.'},
+ {q:'Как соотносятся ГСЧС и ГО в Беларуси?',o:['Полностью независимы','Объединены в одну общегосударственную систему','ГО подчинена Минздраву','ГСЧС действует только в столице'],a:1,ex:'В Республике Беларусь ГСЧС и ГО объединены в одну общегосударственную систему, силы используются совместно.'},
+ {q:'Что относится к задачам ГО?',o:['Оповещение, эвакуация, убежища и СИЗ, борьба с пожарами','Взимание штрафов за нарушение ПДД','Строительство жилых домов','Контроль качества продуктов в магазинах'],a:0,ex:'Задачи ГО: обучение, оповещение, эвакуация, убежища и СИЗ, светомаскировка, медзащита, борьба с пожарами, спасательные работы.'}
+]},
+7:{t:'ЧС природного характера',ic:'🌪️',th:[
+ {h:'Группы природных ЧС',p:'<b>Природные ЧС</b> характеризуются внезапностью, большим масштабом, сложностью прогнозирования и угрозой людям и инфраструктуре. В Беларуси наиболее вероятны метеорологические явления, наводнения, лесные и торфяные пожары, оползни.',v:{t:'cards',i:['Геологические: оползни, карст','Метеорологические: ветер, гроза, гололёд','Гидрологические: наводнения, заторы льда','Природные пожары: лесные, торфяные','Биологические: эпидемии, эпизоотии'],c:'#3ddc84'}},
+ {h:'Признаки и причины',p:'Признаки: внезапность или стремительность, большой масштаб, сложность прогнозирования, действие на большие территории. Причины — сочетание климатических и погодных условий, особенностей рельефа, сезонных явлений <b>и человеческой деятельности</b> (например, неосторожное обращение с огнём в лесу).',ul:['Метеорологические: сильный ветер, ураган, шквал, смерч, гроза','Сильный снегопад, метель, гололёд, сильный мороз −38°C и жара +38°C','Гидрологические: наводнение, половодье, паводок, заторы льда','В РБ: лесные и торфяные пожары, оползни в отдельных районах']}
+],q:[
+ {q:'Какие природные пожары наиболее характерны для Беларуси?',o:['Степные и таёжные','Лесные и торфяные','Вулканические','Тундровые'],a:1,ex:'В Беларуси возможны лесные и торфяные пожары; степных и вулканических практически нет.'},
+ {q:'Наводнение, половодье и заторы льда — это ЧС…',o:['геологические','метеорологические','гидрологические','биологические'],a:2,ex:'Наводнения, половодья, паводки и заторы льда относятся к гидрологическим опасным явлениям.'},
+ {q:'Что из перечисленного относится к причинам природных ЧС?',o:['Только космическое излучение','Сочетание климатических условий, рельефа и человеческой деятельности','Только техногенные аварии','Политические решения'],a:1,ex:'Причины: климатические и погодные условия, рельеф, сезонные явления и человеческая деятельность (например, неосторожный огонь в лесу).'},
+ {q:'Эпидемии и эпизоотии — это ЧС…',o:['биологические','техногенные','конфликтные','транспортные'],a:0,ex:'Эпидемии (болезни людей), эпизоотии (болезни животных) и эпифитотии (болезни растений) — биологические ЧС.'}
+]},
+8:{t:'ЧС техногенного характера',ic:'🏭',th:[
+ {h:'Виды техногенных ЧС',p:'<b>Техногенные ЧС</b> связаны с деятельностью человека и техникой: возникают внезапно, часто сопровождаются пожарами, взрывами и выбросами вредных веществ, затрагивают работников и население рядом с объектом.',v:{t:'cards',i:['Транспортные аварии','Пожары и взрывы','Выбросы СДЯВ/АХОВ','Аварии на энергосистемах','Разрушение зданий'],c:'#ff8a5c'}},
+ {h:'Причины крупных техногенных аварий',p:'Признаки: нарушение технологических процессов и правил эксплуатации, проектно-производственные дефекты, воздействие внешних природных факторов.',ul:['Отказ технических систем из-за дефектов и нарушения режимов эксплуатации','Ошибка оператора (невнимательность, ошибки обслуживания)','Высокий энергетический уровень систем','Статическое электричество → взрывы и пожары','Разгерметизация баллонов и ёмкостей при перевозке']}
+],q:[
+ {q:'Что относится к признакам техногенных ЧС?',o:['Связаны с деятельностью человека и техникой','Происходят только летом','Всегда предсказуемы заранее','Не сопровождаются выбросами'],a:0,ex:'Техногенные ЧС связаны с деятельностью человека и техникой, часто внезапны, сопровождаются пожарами, взрывами, выбросами.'},
+ {q:'«Ошибка оператора и невнимательность» — причина…',o:['крупных техногенных аварий','природных ЧС','биологических ЧС','космических явлений'],a:0,ex:'Среди основных причин крупных техногенных аварий: отказ техсистем, ошибка оператора, высокий энергоуровень, статическое электричество, разгерметизация.'},
+ {q:'Выброс сильнодействующих ядовитых веществ (СДЯВ, АХОВ) — это ЧС…',o:['природная','техногенная','биологическая','военная'],a:1,ex:'Аварии с выбросом СДЯВ/АХОВ — типичные техногенные ЧС на химически опасных объектах.'},
+ {q:'Статическое электричество и разгерметизация баллонов могут привести к…',o:['взрывам и пожарам','наводнениям','эпидемиям','оповещению'],a:0,ex:'Статическое электричество и разгерметизация баллонов и ёмкостей при перевозке приводят к взрывам и пожарам.'}
+]},
+9:{t:'Транспортные аварии',ic:'🚗',th:[
+ {h:'Виды и определения',p:'<b>ДТП</b> — авария с участием транспортного средства, повлекшая гибель людей, телесные повреждения, ущерб транспорту, дорогам, грузам. Аварии бывают на всех видах транспорта.',v:{t:'cards',i:['🚗 Автомобильный','🚂 Железнодорожный','✈️ Авиационный','🚢 Водный','🛢️ Трубопроводный','🚇 Метрополитен'],c:'#5aa7ff'}},
+ {h:'Причины авиакатастроф',p:'Статистика причин авиакатастроф показывает: <b>ошибка человека</b> — главная причина.',v:{t:'pyr',r:[['Ошибка человека: 50–60%',420,'#ff5d73'],['Отказ техники: 30–40%',380,'#ffb02e'],['Внешние факторы: 10–20%',320,'#5aa7ff'],['Прочее: 5–10%',260,'#3ddc84']]}},
+ {h:'Действия пассажиров',ul:['Ж/д: отойти от рельсов, не подходить к оборванному проводу, при крушении держаться за поручни и упереться ногами','Авиа: надеть кислородную маску, принять позу безопасности, при посадке быстро покинуть салон','Вода: надеть спасательный жилет, выйти на палубу, выполнять команды экипажа','Метро: не касаться токонесущего рельса, уходить от очага вдоль тоннеля']}
+],q:[
+ {q:'ДТП — это авария, повлёкшая…',o:['только поломку велосипеда','гибель людей, телесные повреждения или материальный ущерб','задержку рейса','штраф'],a:1,ex:'ДТП — авария с участием транспортного средства, повлёкшая гибель людей, тяжёлые телесные повреждения, ущерб транспорту, дорогам, грузам.'},
+ {q:'Главная причина авиакатастроф по статистике — это…',o:['отказ техники','ошибка человека','погодные условия','терроризм'],a:1,ex:'Ошибка человека — 50–60% авиакатастроф; отказ техники — 30–40%; внешние факторы — 10–20%.'},
+ {q:'При аварии на воде пассажиру в первую очередь нужно…',o:['надеть спасательный жилет и выйти на палубу','спать в каюте','собрать багаж','прыгать в воду без жилетa'],a:0,ex:'На воде: надеть спасательный жилет, выйти на палубу и выполнять команды экипажа.'},
+ {q:'При крушении поезда нельзя…',o:['держаться за поручни','приближаться к оборванному контактному проводу','упираться ногами','сходить с путей в сторону'],a:1,ex:'Оборванный контактный провод смертельно опасен: держись на расстоянии, не приближайся к нему.'}
+]},
+10:{t:'Сильные ветры',ic:'💨',th:[
+ {h:'Понятия',p:'<b>Сильный ветер</b> — опасное метеорологическое явление, при котором скорость ветра способна причинять ущерб. В РБ опасным считается ветер <b>≥20–25 м/с</b>. <b>Шквал</b> — резкое кратковременное усиление ветра. <b>Ураган</b> — ветер разрушительной силы и большой продолжительности. <b>Смерч</b> — вихрь с вертикальной осью, исходящий из грозового облака.',v:{t:'cards',i:['Шквал — резкий и короткий','Ураган — долгий и разрушительный','Смерч — вихрь из грозового облака'],c:'#4de3d1'}},
+ {h:'Шкала Бофорта',v:{t:'pyr',r:[['6–7 баллов — сильный ветер: 10,8–17,1 м/с',380,'#ffb02e'],['8–9 баллов — шторм: 17,2–24,4 м/с',450,'#ff8a5c'],['10–11 баллов — сильный шторм: 24,5–32,6 м/с',520,'#ff5d73'],['12 баллов — ураган: более 32,6 м/с',580,'#a97bff']]}},
+ {h:'Уровни МЧС и действия',p:'Белгидромет и МЧС объявляют уровни опасности: <b>жёлтый</b>, <b>оранжевый</b>, <b>красный</b>. При штормовом предупреждении: не выходить без необходимости, отойти от окон, не стоять под деревьями, рекламными щитами и линиями электропередачи.',ul:['Укройтесь в капитальном здании, отойдите от окон','Не паркуйте машину под деревьями и рекламными щитами','На улице — не держитесь за лёгкие и неустойчивые конструкции','При смерче — укрывайтесь в подвале или нижних этажах','Не выходите на воду']}
+],q:[
+ {q:'Какая скорость ветра соответствует 12 баллам по шкале Бофорта?',o:['более 32,6 м/с','10,8–17,1 м/с','17,2–24,4 м/с','24,5–32,6 м/с'],a:0,ex:'12 баллов — ураган: скорость более 32,6 м/с.'},
+ {q:'Смерч — это…',o:['длительный сезонный дождь','вихрь с вертикальной осью, исходящий из грозового облака','вид оповещения','резкое похолодание'],a:1,ex:'Смерч — вихрь с вертикальной осью, поднимающийся от грозового облака до земли.'},
+ {q:'В Беларуси опасным считается сильный ветер со скоростью…',o:['от 5 м/с','от 20–25 м/с','от 50 м/с','от 100 м/с'],a:1,ex:'В РБ сильный ветер (сигнал МЧС) — от 20–25 м/с и выше.'},
+ {q:'При штормовом предупреждении нужно…',o:['гулять в парке','укрыться в здании, отойти от окон, не стоять под деревьями','залезть на крышу','выйти на воду'],a:1,ex:'Правильно: укрыться в капитальном здании, отойти от окон, избегать деревьев, щитов и ЛЭП.'}
+]},
+11:{t:'Пожары и взрывы',ic:'🔥',th:[
+ {h:'Что такое пожар и взрыв',p:'<b>Пожар</b> — неконтролируемое горение вне специального очага, наносящее материальный ущерб и угрозу жизни. <b>Взрыв</b> — быстрое выделение энергии с ростом давления и образованием ударной волны.'},
+ {h:'Опасные факторы пожара',ul:['Открытый огонь и искры','Высокая температура среды и предметов','Токсичные продукты горения (угарный газ!)','Дым и потеря видимости','Понижение концентрации кислорода','Обрушение конструкций']},
+ {t:'cards',i:[['🔥','Открытый огонь','сжигает всё на пути'],['🌡️','Температура','до сотен градусов'],['☠️','Токсины','угарный газ без запаха'],['🚪','Обрушение','конструкций и перекрытий']],c:'#ff6b35'},
+ {h:'Стадии пожара',t:'flow',i:['Возникновение','Рост','Развитый пожар','Затухание'],c:'#ff6b35'},
+ {h:'Если загорелся малый очаг',ul:['Перекрыть доступ кислорода (накрыть плотной тканью, засыпать землёй/песком)','Обесточить электроприбор, затем тушить','НЕ заливать воду приборы под напряжением','При быстром росте огня — не тушить, а спасаться: 101/112']},
+ {t:'vs',lt:'Пожар',li:'Неконтролируемое горение: тепло, дым, токсины',rt:'Взрыв',ri:'Ударная волна + разрушение за доли секунды'}
+],q:[
+ {q:'Что такое пожар?',o:['Неконтролируемое горение вне специального очага, приносящее ущерб','Контролируемое горение в печи','Любое выделение тепла','Горение без пламени'],a:0,ex:'Пожар — именно НЕконтролируемое горение, которое угрожает жизни и имуществу.'},
+ {q:'Чем опасен угарный газ при пожаре?',o:['Он виден в дыму','Не имеет запаха и вызывает отравление','Только портит одежду','Повышает кислород'],a:1,ex:'Угарный газ (CO) не имеет запаха и цвета — поэтому так опасен: человек не замечает отравления.'},
+ {q:'Как тушить горящий электроприбор, включённый в сеть?',o:['Залить водой','Залить пеной','Сначала обесточить, потом тушить','Дуть на него'],a:2,ex:'Вода и пена проводят ток! Сначала обесточить, только потом тушить.'},
+ {q:'Что делать при малом очаге возгорания?',o:['Открыть все окна','Перекрыть доступ кислорода или обесточить прибор','Поливать водой стены','Ждать, пока погаснет сам'],a:1,ex:'Без кислорода горение прекращается: накрыть плотной тканью, засыпать песком. Окна открывать НЕЛЬЗЯ — приток воздуха усилит огонь.'},
+ {q:'Чем взрыв отличается от пожара?',o:['Ничем','Ударной волной и мгновенным разрушением','Тем, что взрыв всегда без огня','Взрыв всегда безопаснее'],a:1,ex:'Взрыв — мгновенное выделение энергии с ударной волной и ростом давления.'}
+]},
+12:{t:'Категории помещений по взрывопожарной опасности',ic:'🏷️',th:[
+ {h:'Зачем делить помещения на категории',p:'По ТКП 474-2013 помещения делят на категории <b>А, Б, В1–В4, Г и Д</b> — чтобы правильно выбирать меры пожарной безопасности. <b>Категории Е больше нет!</b>'},
+ {t:'pyr',r:[['А — взрывоопасно (ЛВЖ, ≤28°C)',150,'--red'],['Б — взрывоопасно (>28°C, пыль)',128,'--red'],['В1–В4 — пожароопасно (ГЖ)',106,'--orange'],['Г — горячие негорючие вещества',84,'--amber'],['Д — холодные негорючие вещества',62,'--green']]},
+ {h:'Примеры',ul:['<b>А:</b> склады бензина, аккум. станции','<b>Б:</b> мельницы, элеваторы, деревообработка','<b>В:</b> склады с горючими жидкостями','<b>Г:</b> литейные, кузницы','<b>Д:</b> слесарные цеха, компрессорные']},
+ {t:'cards',i:[['⛽','А','ЛВЖ до 28°C'],['🌾','Б','пыль, >28°C'],['🛢️','В','ГЖ, В1–В4'],['🔥','Г','горячее'],['🧱','Д','негорючее']],c:'#ff6b35'}
+],q:[
+ {q:'Категория А — это…',o:['Помещения с ЛВЖ с температурой вспышки до 28°C','Холодные негорючие склады','Помещения с ГЖ','Офисы'],a:0,ex:'А — самая опасная категория: легковоспламеняющиеся жидкости с t вспышки ≤28°C (бензин).'},
+ {q:'Мельница или элеватор — какая категория?',o:['А','Б','Г','Д'],a:1,ex:'Мельницы и элеваторы — категория Б: горючая пыль и жидкости с t вспышки выше 28°C.'},
+ {q:'Слесарный цех, компрессорная — категория…',o:['Д','А','Б','В'],a:0,ex:'Д — негорючие вещества в холодном состоянии (до 100 МДж/м²).'},
+ {q:'Существует ли категория Е?',o:['Да, для офисов','Нет, по ТКП 474-2013 её нет','Да, для школ','Только на складах'],a:1,ex:'Категории Е больше нет — сейчас используются А, Б, В1–В4, Г, Д.'},
+ {q:'Помещения с горючими жидкостями (ГЖ) — категория…',o:['В1–В4','А','Д','Г'],a:0,ex:'ГЖ (горючие жидкости) относятся к пожароопасным категориям В1–В4.'}
+]},
+13:{t:'Огнетушители и действия при пожаре',ic:'🧯',th:[
+ {h:'Виды огнетушителей',t:'cards',i:[['💧','ОВ','водные'],['🫧','ОВП','пенные'],['🧴','ОП','порошковые, до 1000 В'],['❄️','ОУ','углекислотные'],['🧊','ОХ','хладоновые']],c:'#ff6b35'},
+ {h:'Как пользоваться огнетушителем',t:'flow',i:['Сорвать пломбу','Выдернуть чеку','Направить раструб','Нажать рычаг'],c:'#ff6b35'},
+ {h:'Правила',ul:['Тушить с наветренной стороны','У ОУ не держать раструб голой рукой (обморозка!)','ОП можно тушить электрооборудование до 1000 В','Вызывать пожарных: 101 или 112']},
+ {h:'Действия при пожаре',ul:['Позвонить 101/112','Не пользоваться лифтом','Двигаться низко, дышать через мокрую ткань','Если загорелась одежда — остановиться и катиться по земле','Проводить эвакуацию по плану']}
+],q:[
+ {q:'Каким огнетушителем можно тушить электрооборудование до 1000 В?',o:['Водным','Порошковым','Песком','Никаким'],a:1,ex:'Порошковые (ОП) тушат электрооборудование под напряжением до 1000 В.'},
+ {q:'Почему ОУ (углекислотный) нельзя держать за раструб рукой?',o:['Он тяжёлый','Обморозка — раструб охлаждается до −70°C','Он горячий','Он радиоактивный'],a:1,ex:'При выходе CO₂ раструб охлаждается до −70°C — можно получить обморожение.'},
+ {q:'Номер вызова пожарных?',o:['102','103','101','104'],a:2,ex:'101 — пожарная служба. Единый номер — 112.'},
+ {q:'Если загорелась одежда на человеке?',o:['Бежать быстрее','Остановиться и катиться по земле','Стоять и махать руками','Прыгнуть в лужу'],a:1,ex:'«Остановись и падай» — так пламя сбивается без притока воздуха.'},
+ {q:'Тушить пожар нужно…',o:['С подветренной стороны','С наветренной стороны','С любой стороны','Лежа'],a:1,ex:'С наветренной стороны — так огонь и дым идут от тебя, а не на тебя.'}
+]},
+14:{t:'Химически опасные объекты и АХОВ',ic:'🧪',th:[
+ {h:'АХОВ и очаг заражения',p:'<b>АХОВ</b> (аварийно химически опасные вещества) применяются в производстве и при аварии могут вызвать заражение. <b>Очаг химического заражения</b> — территория, где произошёл разлив/выброс АХОВ и есть поражение людей.'},
+ {t:'vs',lt:'Хлор',li:'Тяжелее воздуха, стелется по низинам. Удушающее действие. Защита: противогаз, укрыться на верхних этажах. Нейтрализация — 2% раствор соды',rt:'Аммиак',ri:'Легче воздуха, поднимается вверх. Раздражающее действие. Защита: противогаз, укрыться в подвале/нижних этажах. Нейтрализация — 5% лимонная или уксусная кислота'},
+ {h:'Химически опасные объекты РБ',ul:['Предприятия химической и нефтехимической промышленности','Водоочистные станции (хлор)','Холодильники и мясокомбинаты (аммиак)','Склады и базы с АХОВ']},
+ {h:'При аварии с выбросом АХОВ',ul:['Надеть противогаз или ватно-марлевую повязку, смоченную водой (при хлоре — 2% содой)','Укрываться с учётом вещества: хлор — вверх, аммиак — вниз','Выходить из зоны заражения перпендикулярно направлению ветра','Не прикасаться к предметам, не есть, не пить']}
+],q:[
+ {q:'Хлор по сравнению с воздухом…',o:['Легче и поднимается вверх','Тяжелее и стелется по низинам','Такой же по плотности','Не имеет запаха'],a:1,ex:'Хлор тяжелее воздуха в 2,5 раза — скапливается в подвалах и низинах. Укрываться нужно на верхних этажах.'},
+ {q:'Аммиак тяжелее или легче воздуха?',o:['Легче — поднимается вверх','Тяжелее — стелется вниз','Одинаково','Зависит от погоды'],a:0,ex:'Аммиак легче воздуха, поэтому при аварии поднимается вверх — укрываться внизу.'},
+ {q:'Чем нейтрализуют хлор?',o:['5% лимонной кислотой','2% раствором соды','Водой','Маслом'],a:1,ex:'Хлор нейтрализуют 2% раствором соды (также смачивают повязку).'},
+ {q:'Как выходить из зоны химического заражения?',o:['По направлению ветра','Перпендикулярно направлению ветра','Против ветра','По течению реки'],a:1,ex:'Перпендикулярно ветру — так быстрее покидаешь облако заражения.'}
+]},
+15:{t:'Система оповещения «Внимание всем!»',ic:'📣',th:[
+ {h:'Уровни оповещения',t:'pyr',r:[['Республиканский уровень',150,'--red'],['Территориальный (область)',126,'--orange'],['Местный (район, город)',102,'--amber'],['Объектовый (организация)',78,'--green']]},
+ {h:'Сигнал «Внимание всем!»',p:'Звучат <b>сирены</b>, прерывистые гудки. Услышав сигнал — немедленно включить радио, ТВ, официальные каналы и слушать речевое сообщение о порядке действий.'},
+ {h:'Речевые сигналы',t:'cards',i:[['✈️','Воздушная тревога','укрыться в защитных сооружениях'],['☢️','Радиационная опасность','СИЗ, йодная профилактика, укрытие'],['☣️','Химическая тревога','противогаз, укрытие, герметизация'],['🌊','Угроза затопления','подниматься на возвышенности']],c:'#ff8f2e'},
+ {h:'Телефоны спасения',ul:['<b>101</b> — пожарная служба','<b>112</b> — единый номер экстренных служб','<b>102</b> — милиция','<b>103</b> — скорая помощь']}
+],q:[
+ {q:'Что означает звучание сирен и прерывистых гудков?',o:['Учебная проверка','Сигнал «Внимание всем!» — включить радио/ТВ и слушать информацию','Праздник','Нужен ремонт сети'],a:1,ex:'Сирены = «Внимание всем!». Надо включить радио или ТВ и слушать речевое сообщение.'},
+ {q:'Единый номер экстренных служб?',o:['101','102','112','104'],a:2,ex:'112 — единый номер; работает даже без SIM-карты и при отрицательном балансе.'},
+ {q:'Сигнал «Химическая тревога» требует…',o:['Подниматься на крышу','Надеть противогаз и укрыться в герметичном помещении','Включить свет','Ничего не делать'],a:1,ex:'При химической тревоге — противогаз, укрытие, герметизация окон и дверей.'},
+ {q:'Сколько уровней оповещения в ГСЧС?',o:['Два','Три','Четыре','Пять'],a:2,ex:'Четыре: республиканский, территориальный, местный и объектовый.'}
+]},
+16:{t:'Современные средства поражения',ic:'☢️',th:[
+ {h:'Виды современного оружия',t:'cards',i:[['☢️','Ядерное','5 поражающих факторов, вкл. ЭМИ'],['☣️','Химическое','отравляющие вещества'],['🦠','Биологическое','бактерии и вирусы'],['🎯','Высокоточное','крылатые ракеты, БПЛА'],['💣','Обычное','авиабомбы, артиллерия'],['⚡','Новые физпринципы','лазерное, радиочастотное'],['🛰️','Беспилотные','дроны-камикадзе']],c:'#ff5d73'},
+ {h:'Поражающие факторы ядерного взрыва',ul:['Ударная волна (основной)','Световое излучение','Проникающая радиация','Радиоактивное заражение местности','Электромагнитный импульс (ЭМИ)']},
+ {h:'Тактика современных войн',p:'Ставка на <b>внезапность</b> и <b>массированные удары высокоточным оружием</b> по узлам связи, системам управления, аэродромам и ПВО.'},
+ {h:'Защитные сооружения',t:'cards',i:[['🏛️','Убежища','защищают от всех факторов, есть ФВУ'],['🚪','ПРУ','защищают от радиации и частично от остального'],['🕳️','Простейшие','щели, траншеи, подвалы, погреба']],c:'#ff5d73'}
+],q:[
+ {q:'Основной поражающий фактор ядерного взрыва?',o:['Световое излучение','Ударная волна','ЭМИ','Радиация'],a:1,ex:'Ударная волна — основной фактор: на неё приходится около 50% энергии взрыва.'},
+ {q:'Что такое ЭМИ?',o:['Электромагнитный импульс','Электронный модуль','Экстренный медицинский институт','Аварийный сигнал'],a:0,ex:'ЭМИ выводит из строя электронику, линии связи и энергоснабжения.'},
+ {q:'Чем убежище отличается от ПРУ?',o:['Ничем','Убежище защищает от всех поражающих факторов, ПРУ — прежде всего от радиации','ПРУ лучше убежища','Убежище только от радиации'],a:1,ex:'Убежища оснащены ФВУ и защищают от всех факторов; ПРУ снижают воздействие радиации.'},
+ {q:'К простейшим укрытиям относятся…',o:['Убежища с ФВУ','Щели, траншеи, подвалы, погреба','Метрополитен','Бомбоубежища'],a:1,ex:'Простейшие укрытия — щели, траншеи, подвалы, погреба: снижают воздействие ударной волны и радиации.'}
+]},
+17:{t:'Средства индивидуальной защиты (СИЗ)',ic:'😷',th:[
+ {h:'СИЗ органов дыхания (СИЗОД)',t:'cards',i:[['🎭','Фильтрующие противогазы','очищают воздух'],['🧳','Изолирующие противогазы','независимый запас воздуха'],['😷','Респираторы','от аэрозолей и пыли'],['🧣','Ватно-марлевые повязки','простейшая защита'],['🆘','Самоспасатели','эвакуация из дыма']],c:'#ff8f2e'},
+ {h:'СИЗ кожи и медицина',ul:['<b>ОЗК</b> — общевойсковой защитный комплект, <b>Л-1</b> — лёгкий защитный костюм','Плащи, накидки из плёночных материалов','Медицинские средства: аптечка АИ, ИПП (индивидуальный противохимический пакет)']},
+ {h:'Что применять в каждой ситуации',t:'flow',i:['Радиация → респиратор + йодная профилактика','Химия → противогаз + ИПП','Пожар → самоспасатель или мокрая ткань'],c:'#ff8f2e'},
+ {h:'Йодная профилактика',p:'Препараты стабильного йода (йодид калия) защищают <b>щитовидную железу</b> от радиоактивного йода. Принимать <b>только по указанию органов власти</b> — самостоятельно нельзя!'}
+],q:[
+ {q:'Что защищает йодная профилактика?',o:['Лёгкие','Щитовидную железу','Кожу','Зрение'],a:1,ex:'Йодид калия насыщает щитовидку стабильным йодом, и радиоактивный йод не усваивается.'},
+ {q:'Когда принимать препараты йода?',o:['Каждый день','Только по указанию органов власти','После каждой грозы','По желанию'],a:1,ex:'Самостоятельный приём вреден: доза и время назначаются официально.'},
+ {q:'ИПП — это…',o:['Индивидуальный противохимический пакет','Индивидуальная пенсия','Импульсный прибор','Ионизирующее поле'],a:0,ex:'ИПП используют для обеззараживания открытых участков кожи и одежды.'},
+ {q:'Какие СИЗ нужны при пожаре в здании?',o:['Противогаз','Самоспасатель или мокрая ткань','ОЗК','Л-1'],a:1,ex:'Самоспасатель защищает от дыма; при его отсутствии — мокрая ткань и дыхание у самого пола.'}
+]}
+};
+
+const GLOSSARY=[
+ {t:'Чрезвычайная ситуация (ЧС)',d:'Обстановка на определённой территории, сложившаяся в результате аварии, опасного природного явления, катастрофы, которые могут повлечь человеческие жертвы, ущерб здоровью и имуществу, нарушения условий жизнедеятельности.'},
+ {t:'Авария',d:'Опасное техногенное происшествие, создающее угрозу жизни и здоровью людей и приводящее к разрушению зданий, сооружений, оборудования и транспортных средств.'},
+ {t:'Катастрофа',d:'Крупная авария, повлёкшая человеческие жертвы и значительный материальный ущерб.'},
+ {t:'Опасность',d:'Свойства и условия, способные причинить вред жизни и здоровью людей, имуществу и окружающей среде.'},
+ {t:'Риск',d:'Вероятность (мера) наступления опасного события и его последствий.'},
+ {t:'Зона ЧС',d:'Территория, на которой сложилась чрезвычайная ситуация.'},
+ {t:'ГСЧС',d:'Государственная система предупреждения и ликвидации чрезвычайных ситуаций: объединяет органы управления, силы и средства для защиты населения и территорий.'},
+ {t:'Гражданская оборона (ГО)',d:'Система мероприятий по подготовке к защите и по защите населения, материальных и культурных ценностей от опасностей, возникающих при военных конфликтах и ЧС.'},
+ {t:'МЧС',d:'Министерство по чрезвычайным ситуациям Республики Беларусь — руководит ГСЧС, пожарной и спасательной службой.'},
+ {t:'СИЗ',d:'Средства индивидуальной защиты: органов дыхания, кожи и медицинские средства, используемые человеком лично.'},
+ {t:'СИЗОД',d:'СИЗ органов дыхания: противогазы (фильтрующие и изолирующие), респираторы, самоспасатели, ватно-марлевые повязки.'},
+ {t:'АХОВ',d:'Аварийно химически опасные вещества (хлор, аммиак и др.), которые при аварии вызывают заражение и поражение людей.'},
+ {t:'ПРУ',d:'Противорадиационное укрытие — защитное сооружение, снижающее воздействие ионизирующего излучения при радиоактивном заражении.'},
+ {t:'Убежище',d:'Инженерное защитное сооружение, обеспечивающее защиту укрываемых от всех поражающих факторов ЧС и оружия; оснащено ФВУ и запасами.'}
+];
+
+const ACHS=[
+ {ic:'🌱',t:'Первый выход',d:'Пройти первый уровень'},
+ {ic:'💎',t:'Без потерь',d:'Пройти уровень без ошибок'},
+ {ic:'🔥',t:'Комбо x3',d:'Три верных ответа подряд'},
+ {ic:'⚡',t:'Комбо x5',d:'Пять верных ответов подряд'},
+ {ic:'🌗',t:'На полпути',d:'Пройти половину уровней'},
+ {ic:'🎓',t:'Спасатель',d:'Пройти все 17 уровней'},
+ {ic:'👑',t:'Босс побеждён',d:'Сдать итоговый зачёт'},
+ {ic:'📖',t:'Эрудит',d:'Открыть все карточки глоссария'}
+];
+
+const RANKS=[
+ {xp:0,t:'Новобранец',ic:'🎒'},
+ {xp:100,t:'Спасатель-стажёр',ic:'🧤'},
+ {xp:240,t:'Санинструктор',ic:'⛑'},
+ {xp:400,t:'Пожарный',ic:'🧯'},
+ {xp:560,t:'Спасатель',ic:'🚒'},
+ {xp:720,t:'Командир звена',ic:'📣'},
+ {xp:880,t:'Мастер ЧС',ic:'🚨'},
+ {xp:1050,t:'Легенда МЧС',ic:'🏅'}
+];
+
+/* ================= ЗВУК ================= */
+let AC=null;
+function tone(f,dur,type,vol,delay){
+  if(!S.sound)return;
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+(delay||0);
+    o.type=type||'sine';o.frequency.setValueAtTime(f,t);
+    g.gain.setValueAtTime(vol||0.12,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur);
+  }catch(e){}
+}
+const sOK=()=>{tone(660,.12,'sine',.12);tone(880,.18,'sine',.1,.09)};
+const sBAD=()=>{tone(220,.25,'sawtooth',.08);tone(160,.3,'sawtooth',.06,.12)};
+const sWIN=()=>{[523,659,784,1047].forEach((f,i)=>tone(f,.22,'triangle',.11,i*.12))};
+const sLVL=()=>{[392,523,659].forEach((f,i)=>tone(f,.18,'triangle',.1,i*.1))};
+const sFAIL=()=>{[330,262,196].forEach((f,i)=>tone(f,.3,'sawtooth',.07,i*.15))};
+
+/* ================= ЗВЁЗДНЫЙ ФОН ================= */
+const starCv=document.getElementById('stars'),sctx=starCv.getContext('2d');
+let starArr=[];
+function starInit(){
+  starCv.width=innerWidth;starCv.height=innerHeight;
+  starArr=Array.from({length:120},()=>({x:Math.random()*starCv.width,y:Math.random()*starCv.height,r:Math.random()*1.6+.4,s:Math.random()*.35+.08,tw:Math.random()*Math.PI*2}));
+}
+starInit();addEventListener('resize',starInit);
+(function starLoop(){
+  sctx.clearRect(0,0,starCv.width,starCv.height);
+  starArr.forEach(st=>{
+    st.y-=st.s;st.tw+=.03;
+    if(st.y<-4)st.y=starCv.height+4;
+    const a=.35+.45*Math.abs(Math.sin(st.tw));
+    sctx.fillStyle='rgba(255,255,255,'+a.toFixed(2)+')';
+    sctx.beginPath();sctx.arc(st.x,st.y,st.r,0,7);sctx.fill();
+  });
+  requestAnimationFrame(starLoop);
+})();
+
+/* ================= HUD / НАВИГАЦИЯ ================= */
+function rankOf(xp){let r=RANKS[0];for(const x of RANKS){if(xp>=x.xp)r=x;}return r;}
+function nextRank(xp){for(const x of RANKS){if(xp<x.xp)return x;}return null;}
+function refreshHUD(){
+  const r=rankOf(S.xp),n=nextRank(S.xp);
+  document.getElementById('rankName').textContent=r.ic+' '+r.t;
+  const lo=r.xp,hi=n?n.xp:lo+1;
+  const pct=n?Math.min(100,Math.round((S.xp-lo)/(hi-lo)*100)):100;
+  document.getElementById('xpBar').style.width=pct+'%';
+  document.getElementById('barTxt').textContent=n?(r.t+' → '+n.t):'Максимум!';
+  document.getElementById('xpNum').textContent=S.xp+' XP';
+  document.getElementById('btnSnd').textContent=S.sound?'🔊':'🔇';
+}
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+  document.getElementById('scr-'+id).classList.add('on');
+  window.scrollTo({top:0});
+  if(id==='home')refreshHome();
+  if(id==='map')buildMap();
+  if(id==='glossary')buildGlossary();
+}
+function refreshHome(){
+  const done=Object.keys(S.done).length,total=Object.keys(TOPICS).length;
+  const stars=Object.values(S.stars).reduce((a,b)=>a+b,0);
+  const ach=Object.values(S.achs).filter(Boolean).length;
+  document.getElementById('stDone').textContent=done+'/'+total;
+  document.getElementById('stStars').textContent=stars+'/'+(total*3);
+  document.getElementById('stAch').textContent=ach+'/'+ACHS.length;
+  document.getElementById('stBest').textContent=S.best?S.best+'%':'—';
+}
+
+/* ================= КАРТА УРОВНЕЙ ================= */
+function isUnlocked(id){return id===1||!!S.done[id-1];}
+function buildMap(){
+  const map=document.getElementById('mapNodes');map.innerHTML='';
+  CHAPTERS.forEach(ch=>{
+    const h=document.createElement('div');h.className='chaphead';h.textContent=ch.ic+' '+ch.n;map.appendChild(h);
+    for(let id=ch.from;id<=ch.to;id++){
+      const tp=TOPICS[id],d=document.createElement('div');
+      const done=!!S.done[id],un=isUnlocked(id);
+      d.className='node'+(done?' done':'')+(un?'':' locked');
+      d.innerHTML='<span class="ni">'+tp.ic+'</span><div style="flex:1"><div class="nt">'+id+'. '+esc(tp.t)+'</div>'+
+        '<div class="ns">'+(done?'★'.repeat(S.stars[id]||0)+'☆'.repeat(3-(S.stars[id]||0)):(un?'Открыт':'🔒 Закрыт'))+'</div></div>'+
+        (done?'':'<span class="lock">'+(un?'▶':'🔒')+'</span>');
+      if(un)d.onclick=()=>openTheory(id);
+      map.appendChild(d);
+    }
+  });
+}
+
+/* ================= ТЕОРИЯ ================= */
+let curId=null,slide=0;
+function openTheory(id){curId=id;slide=0;show('theory');renderTheory();}
+function renderTheory(){
+  const tp=TOPICS[curId],th=tp.th;
+  const s=th[slide];
+  document.getElementById('thBadge').textContent=tp.ic+' '+curId+'. '+tp.t;
+  let html='';
+  if(s.h)html+='<h3 style="margin:0 0 10px">'+esc(s.h)+'</h3>';
+  if(s.p)html+='<p style="line-height:1.55">'+s.p+'</p>';
+  if(s.ul)html+='<ul style="line-height:1.7;padding-left:20px;margin:8px 0">'+s.ul.map(li=>'<li>'+esc(li)+'</li>').join('')+'</ul>';
+  if(s.v)html+=renderViz(s.v);
+  document.getElementById('thCard').innerHTML=html;
+  const dots=document.getElementById('thDots');dots.innerHTML='';
+  th.forEach((_,i)=>{const d=document.createElement('i');if(i===slide)d.className='on';dots.appendChild(d);});
+  document.getElementById('thNext').textContent=slide<th.length-1?'Далее →':'Пройти уровень ▶';
+  document.getElementById('thNext').disabled=false;
+}
+function thNav(d){
+  const th=TOPICS[curId].th;
+  if(d>0){
+    if(slide<th.length-1){slide++;sLVL();renderTheory();}
+    else openQuiz(curId);
+  }else if(slide>0){slide--;renderTheory();}
+  else show('map');
+}
+
+/* ================= ВИКТОРИНА ================= */
+let quiz=null;
+function openQuiz(id){
+  const pool=shuffle(TOPICS[id].q.slice()).slice(0,3);
+  quiz={id,qs:pool,i:0,ok:0,hearts:3,combo:0,maxCombo:0};
+  show('quiz');renderQ();
+}
+function renderQ(){
+  const st=quiz,q=st.qs[st.i];
+  document.getElementById('qHearts').textContent='❤️'.repeat(st.hearts)+'🖤'.repeat(3-st.hearts);
+  document.getElementById('qCombo').textContent=st.combo>1?'🔥 x'+st.combo:'';
+  document.getElementById('qProg').textContent='Вопрос '+(st.i+1)+'/'+st.qs.length;
+  document.getElementById('qText').textContent=q.q;
+  const box=document.getElementById('qOpts');box.innerHTML='';
+  document.getElementById('qExpl').style.display='none';
+  document.getElementById('qNext').style.display='none';
+  q.o.forEach((opt,idx)=>{
+    const b=document.createElement('button');b.className='opt';b.textContent=opt;
+    b.onclick=()=>answer(idx,b);box.appendChild(b);
+  });
+}
+function answer(idx,btn){
+  const st=quiz,q=st.qs[st.i];
+  document.querySelectorAll('#qOpts .opt').forEach((b,i)=>{
+    b.onclick=null;
+    if(i===q.a)b.classList.add('ok');
+    else if(i===idx&&idx!==q.a)b.classList.add('bad');
+  });
+  const ex=document.getElementById('qExpl');
+  if(idx===q.a){
+    st.ok++;st.combo++;st.maxCombo=Math.max(st.maxCombo,st.combo);
+    if(st.combo>=3)unlock('combo3');
+    if(st.combo>=5)unlock('combo5');
+    sOK();
+  }else{
+    st.hearts--;st.combo=0;sBAD();
+  }
+  ex.textContent=q.ex;ex.style.display='block';
+  document.getElementById('qHearts').textContent='❤️'.repeat(Math.max(0,st.hearts))+'🖤'.repeat(3-Math.max(0,st.hearts));
+  document.getElementById('qCombo').textContent=st.combo>1?'🔥 x'+st.combo:'';
+  document.getElementById('qNext').style.display='inline-block';
+  document.getElementById('qNext').textContent=(st.hearts<=0||st.i===st.qs.length-1)?'Завершить':'Дальше →';
+}
+function qNext(){
+  const st=quiz;
+  if(st.hearts>0&&st.i<st.qs.length-1){st.i++;renderQ();}
+  else finishQuiz();
+}
+function finishQuiz(){
+  const st=quiz,total=st.qs.length;
+  const allOk=st.ok===total&&st.hearts>0;
+  const stars=allOk&&st.hearts===3?3:(st.ok===total?2:(st.ok>=total-1?1:0));
+  const pass=stars>0;
+  if(pass){
+    const gained=10+stars*5+st.maxCombo*2;
+    S.xp+=gained;
+    if(!S.done[st.id]||stars>(S.stars[st.id]||0))S.stars[st.id]=Math.max(S.stars[st.id]||0,stars);
+    S.done[st.id]=true;
+    unlock('first');
+    if(allOk&&st.hearts===3)unlock('perfect');
+    if(Object.keys(S.done).length>=9)unlock('half');
+    if(Object.keys(S.done).length>=17)unlock('all');
+    save();refreshHUD();
+  }
+  showResult(pass?'✅':'💔',
+    pass?(stars===3?'Идеально!':'Уровень пройден!'):'Уровень не пройден',
+    stars,'Правильных ответов: '+st.ok+' из '+total+(pass?' · +'+(10+stars*5+st.maxCombo*2)+' XP':' · Попробуй ещё раз!'));
+  if(pass&&stars===3)confettiBurst();
+  (pass?sWIN:sFAIL)();
+}
+function showResult(emoji,title,stars,line){
+  document.getElementById('resEmoji').textContent=emoji;
+  document.getElementById('resTitle').textContent=title;
+  document.getElementById('resStars').textContent='★'.repeat(stars)+'☆'.repeat(3-stars);
+  document.getElementById('resLine').textContent=line;
+  show('result');
+}
+function retryLevel(){if(quiz)openQuiz(quiz.id);else show('map');}
+
+/* ================= ГЛОССАРИЙ ================= */
+function buildGlossary(){
+  const g=document.getElementById('glossGrid');
+  if(g.dataset.built)return;
+  GLOSSARY.forEach((c,i)=>{
+    const f=document.createElement('div');f.className='flip';
+    f.innerHTML='<div class="flipin"><div class="face front"><small>Термин '+(i+1)+'</small><b>'+esc(c.t)+'</b><span style="color:var(--mut);font-size:12px">нажми, чтобы перевернуть</span></div>'+
+      '<div class="face back"><b style="color:var(--gold)">'+esc(c.t)+'</b><p style="font-size:13.5px;line-height:1.5;margin:6px 0 0">'+esc(c.d)+'</p></div></div>';
+    f.onclick=()=>{
+      f.classList.toggle('on');
+      if(f.classList.contains('on')){
+        S.glSeen[i]=true;
+        if(GLOSSARY.every((_,k)=>S.glSeen[k]))unlock('flash');
+        save();
+      }
+    };
+    g.appendChild(f);
+  });
+  g.dataset.built='1';
+}
+
+/* ================= ЭКЗАМЕН-БОСС ================= */
+let exam=null;
+function startExam(){
+  const done=Object.keys(S.done).length;
+  if(done<5){toast('⚔️ Сначала пройди хотя бы 5 уровней!');return;}
+  const all=[];Object.keys(TOPICS).forEach(id=>TOPICS[id].q.forEach(q=>all.push(q)));
+  exam={qs:shuffle(all).slice(0,12),i:0,ok:0,cur:null,time:180,timer:null};
+  show('exam');
+  document.getElementById('exExpl').style.display='none';
+  document.getElementById('exNext').style.display='none';
+  renderExam();
+  exam.timer=setInterval(()=>{
+    exam.time--;
+    updateExamTimer();
+    if(exam.time<=0)finishExam();
+  },1000);
+}
+function updateExamTimer(){
+  const m=Math.floor(exam.time/60),s=exam.time%60;
+  const el=document.getElementById('examTimer');
+  el.textContent='⏱ '+m+':'+String(s).padStart(2,'0');
+  el.style.color=exam.time<30?'var(--red)':'var(--gold)';
+}
+function renderExam(){
+  const st=exam,q=st.qs[st.i];
+  document.getElementById('examProg').textContent=(st.i+1)+' из 12';
+  document.getElementById('exText').textContent=q.q;
+  document.getElementById('exExpl').style.display='none';
+  document.getElementById('exNext').style.display='none';
+  const box=document.getElementById('exOpts');box.innerHTML='';
+  q.o.forEach((opt,idx)=>{
+    const b=document.createElement('button');b.className='opt';b.textContent=opt;
+    b.onclick=()=>exAnswer(idx);box.appendChild(b);
+  });
+}
+function exAnswer(idx){
+  const st=exam,q=st.qs[st.i];
+  document.querySelectorAll('#exOpts .opt').forEach((b,i)=>{
+    b.onclick=null;
+    if(i===q.a)b.classList.add('ok');
+    else if(i===idx)b.classList.add('bad');
+  });
+  if(idx===q.a){st.ok++;sOK();}else sBAD();
+  const ex=document.getElementById('exExpl');
+  ex.textContent=q.ex;ex.style.display='block';
+  document.getElementById('exNext').style.display='inline-block';
+  document.getElementById('exNext').textContent=st.i===11?'Завершить':'Дальше →';
+}
+function exNext(){
+  const st=exam;
+  if(st.i<11){st.i++;renderExam();}else finishExam();
+}
+function finishExam(){
+  if(!exam)return;
+  clearInterval(exam.timer);
+  const st=exam,pct=Math.round(st.ok/12*100);
+  const pass=st.ok>=10;
+  if(pct>(S.best||0))S.best=pct;
+  if(pass){S.xp+=120;unlock('boss');}
+  save();refreshHUD();
+  showResult(pass?'👑':'☠️',pass?'Контрольная сдана!':'Экзамен провален',
+    pass?3:0,pass?'Правильных: '+st.ok+'/12 · +120 XP':'Правильных: '+st.ok+'/12 · нужно минимум 10. Готовься и возвращайся!');
+  if(pass)confettiBurst();else sFAIL();
+  exam=null;
+}
+
+/* ================= ДОСТИЖЕНИЯ / ТОСТЫ / МОДАЛ ================= */
+const AKEY=['first','perfect','combo3','combo5','half','all','boss','flash'];
+function unlock(key){
+  if(S.achs[key])return;
+  S.achs[key]=true;save();
+  const a=ACHS[AKEY.indexOf(key)]||ACHS[0];
+  toast('🏆 Достижение: '+a.t);
+  sLVL();
+}
+function toast(msg){
+  const t=document.createElement('div');t.className='toast';t.textContent=msg;
+  document.getElementById('toasts').appendChild(t);
+  setTimeout(()=>t.classList.add('out'),2600);
+  setTimeout(()=>t.remove(),3000);
+}
+function openAchs(){
+  const done=Object.keys(S.done).length;
+  document.getElementById('mbox').innerHTML='<h3 style="margin:0 0 12px">🏆 Достижения ('+Object.values(S.achs).filter(Boolean).length+'/'+ACHS.length+')</h3>'+
+    ACHS.map((a,i)=>'<div class="achrow" style="opacity:'+(S.achs[AKEY[i]]?1:.35)+'">'+
+      '<span style="font-size:22px">'+a.ic+'</span><div><b>'+a.t+'</b><div style="color:var(--mut);font-size:12px">'+a.d+'</div></div></div>').join('')+
+    '<div style="text-align:center;margin-top:10px"><button class="navbtn go" onclick="closeModal()">Ок</button></div>';
+  document.getElementById('modal').classList.add('on');
+}
+function closeModal(){document.getElementById('modal').classList.remove('on');}
+
+/* ================= КОНФЕТТИ ================= */
+const conf=document.getElementById('confetti'),cctx=conf.getContext('2d');
+let confArr=[],confAnim=null;
+function confettiBurst(){
+  conf.width=innerWidth;conf.height=innerHeight;
+  confArr=Array.from({length:140},()=>({
+    x:Math.random()*conf.width,y:-20-Math.random()*conf.height*.3,
+    vx:(Math.random()-.5)*3,vy:2+Math.random()*3.5,
+    s:4+Math.random()*6,rot:Math.random()*7,vr:(Math.random()-.5)*.3,
+    c:['#ffc94d','#3ddc84','#5aa7ff','#a97bff','#ff5d73','#4de3d1'][Math.floor(Math.random()*6)]
+  }));
+  if(confAnim)cancelAnimationFrame(confAnim);
+  confettiTick();
+}
+function confettiTick(){
+  cctx.clearRect(0,0,conf.width,conf.height);
+  let alive=0;
+  confArr.forEach(p=>{
+    p.x+=p.vx;p.y+=p.vy;p.vy+=.05;p.rot+=p.vr;
+    if(p.y<conf.height+30)alive++;
+    cctx.save();cctx.translate(p.x,p.y);cctx.rotate(p.rot);
+    cctx.fillStyle=p.c;cctx.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);cctx.restore();
+  });
+  if(alive>0)confAnim=requestAnimationFrame(confettiTick);
+  else cctx.clearRect(0,0,conf.width,conf.height);
+}
+
+/* ================= ИНИЦИАЛИЗАЦИЯ ================= */
+document.getElementById('btnAch').onclick=openAchs;
+document.getElementById('btnSnd').onclick=()=>{S.sound=!S.sound;save();refreshHUD();if(S.sound)sOK();};
+document.getElementById('modal').onclick=e=>{if(e.target.id==='modal')closeModal();};
+refreshHUD();refreshHome();show('home');
+</script>
+</body>
+</html>
