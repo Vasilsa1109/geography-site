@@ -41,6 +41,8 @@
     var im = document.createElement('img');
     im.className = 'q-img';
     im.alt = 'Вопрос';
+    im.loading = 'lazy';
+    im.decoding = 'async';
     im.src = imgUrl(q.img);
     a.appendChild(im);
     img.appendChild(a);
