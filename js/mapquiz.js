@@ -12,8 +12,8 @@
       classic: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 18, attribution: '© OpenStreetMap contributors'
       }),
-      blind: L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png', {
-        maxZoom: 18, attribution: '© OpenStreetMap contributors, © CARTO'
+      blind: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 18, maxNativeZoom: 16, attribution: '© Esri, © OpenStreetMap contributors'
       })
     };
     var m = L.map(el, { center: [22, 10], zoom: 2, worldCopyJump: true, zoomControl: true, attributionControl: true });
