@@ -26,8 +26,8 @@
     container.appendChild(wrap);
 
     var map = L.map(mapEl, { center: [20, 10], zoom: 2, worldCopyJump: true });
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png',
-      { maxZoom: 18, attribution: '© OpenStreetMap contributors, © CARTO' }).addTo(map);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+      { maxZoom: 18, maxNativeZoom: 16, attribution: '© Esri, © OpenStreetMap contributors' }).addTo(map);
     if (window.MapView) window.MapView.track(map);
     setTimeout(function () { map.invalidateSize(); }, 50);
 

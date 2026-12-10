@@ -13,8 +13,8 @@
   }
 
   function baseLayer(m) {
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png', {
-      maxZoom: 10, attribution: '© OpenStreetMap contributors, © CARTO'
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 10, attribution: '© Esri, © OpenStreetMap contributors'
     }).addTo(m);
   }
 
