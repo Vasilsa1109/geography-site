@@ -72,6 +72,29 @@ nav { display: flex; flex-wrap: wrap; gap: 4px; }
 .hud-item.muted { color: var(--muted); }
 .hud-alert { color: var(--warn); text-decoration: none; font-weight: bold; }
 
+.xpbar {
+  display: inline-block;
+  width: 70px;
+  height: 6px;
+  background: var(--accent-soft);
+  border-radius: 4px;
+  overflow: hidden;
+  vertical-align: middle;
+  margin-left: 6px;
+}
+.xpbar > span { display: block; height: 100%; background: var(--accent); }
+
+.url-box {
+  font-family: monospace;
+  font-size: 13px;
+  background: #fff;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin: 8px 0;
+  word-break: break-all;
+}
+
 .mini-btn {
   font: inherit;
   font-size: 13px;

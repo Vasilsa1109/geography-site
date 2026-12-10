@@ -25,7 +25,7 @@
       }
       Quiz.feedback(wrap, correct, (correct ? pair.a : pair.b) + ' — если правильный ответ был «' +
         (q.correct === 'a' ? pair.a : pair.b) + '»', '<p>' + q.why + '</p>');
-      Quiz.nextBtn(wrap, opts.review ? 'Готово' : 'Дальше →', function () { onDone(correct); });
+      Quiz.nextBtn(wrap, opts.review ? 'Дальше →' : 'Дальше →', function () { onDone(correct); });
     }
 
     [['a', pair.a], ['b', pair.b]].forEach(function (p) {

@@ -27,6 +27,9 @@
         Math.round(100 * last.score / last.total) + '%)'));
     }
     Quiz.nextBtn(intro, '▶ Начать пробный тур', function () { start(container); });
+    Quiz.nextBtn(intro, '🔗 Создать челлендж-ссылку для друга', function () {
+      if (window.Challenge) Challenge.createLink(container);
+    }).classList.add('secondary');
     container.appendChild(intro);
   }
 
@@ -45,13 +48,15 @@
     container.appendChild(holder);
 
     var stopped = false;
-    var t = Quiz.timer(SIM_TIME, timerEl, function () { if (!stopped) finish(true); });
+    var t = Quiz.timer(SIM_TIME, timerEl, function () { if (!stopped) finish(true); }, Quiz.fmtClock);
 
     function finish(timeout) {
       stopped = true; t.stop();
       App.state.lastSim = { score: score, total: total, when: Date.now() };
       App.save();
       Quiz.clear(container);
+      if (window.MapView) MapView.cleanupMaps();
+      if (window.TectonicView) TectonicView.cleanup();
       var c = Quiz.h('div', 'q-card');
       c.appendChild(Quiz.h('h2', '', timeout ? '⏱ Время вышло!' : 'Тур завершён'));
       c.appendChild(Quiz.h('p', 'score-big', score + ' / ' + total +
@@ -83,6 +88,8 @@
     (function step() {
       if (stopped) return;
       if (idx >= total) return finish(false);
+      if (window.MapView) MapView.cleanupMaps();
+      if (window.TectonicView) TectonicView.cleanup();
       head.querySelector('.q-tag').textContent = 'Пробный тур · вопрос ' + (idx + 1) + ' из ' + total;
       var item = set[idx];
       var done = function (ok) {
@@ -91,7 +98,7 @@
         idx++;
         step();
       };
-      if (item.kind === 'blitz') BlitzView.renderQuestion(holder, item.q, done);
+      if (item.kind === 'blitz') BlitzView.renderQuestion(holder, item.q, done, { noTimer: true });
       else if (item.kind === 'map') MapView.renderQuestion(holder, item.q, done);
       else if (item.kind === 'tectonic') TectonicView.renderPaint(holder, done, { includePlatforms: true });
       else DetectiveView.renderCase(holder, item.q, done);

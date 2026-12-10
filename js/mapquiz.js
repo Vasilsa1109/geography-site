@@ -54,6 +54,9 @@
     maps = [];
   }
 
+  /* Регистрация карты из других модулей (детектив), чтобы закрывать её при смене экрана. */
+  function track(m) { maps.push(m); }
+
   function nearestKnown(lat, lon, excludeId) {
     var best = null, bestD = Infinity;
     DB().forEach(function (o) {
@@ -129,7 +132,7 @@
           correct ? Quiz.bonus(distKm < tol / 3 ? 14 : 10) : 0);
       }
       Quiz.feedback(wrap, correct, item.name, '<p>' + item.hint + '</p><p>' + info + '</p>');
-      Quiz.nextBtn(wrap, opts.review ? 'Готово' : 'Следующий вопрос →', function () { onDone(correct, distKm); });
+      Quiz.nextBtn(wrap, opts.review ? 'Дальше →' : 'Следующий вопрос →', function () { onDone(correct, distKm); });
       map.fitBounds(L.latLngBounds([[e.latlng.lat, e.latlng.lng], [item.lat, item.lon]]).pad(0.4));
     });
   }
@@ -193,6 +196,6 @@
     container.appendChild(intro);
   }
 
-  window.MapView = { render: render, renderQuestion: renderQuestion, cleanupMaps: cleanupMaps };
+  window.MapView = { render: render, renderQuestion: renderQuestion, cleanupMaps: cleanupMaps, track: track };
   App.registerView('map', { render: render });
 })();

@@ -46,14 +46,15 @@
       if (correct) {
         var r = App.mistakeSolvedOnce(m.qid);
         App.addXP(5);
-        Quiz.feedback(container, true, r.solved ? 'Карточка выучена и удалена из колоды!' :
-          'Верно! Следующее повторение: ' + fmtDue(r.nextDue), null);
+        container.appendChild(Quiz.h('div', 'q-hint', r.solved ?
+          '✅ Карточка выучена и удалена из колоды! (+5 XP)' :
+          '✅ Верно (+5 XP). Следующее повторение: ' + fmtDue(r.nextDue)));
       } else {
         App.addMistake(m.module, m.qid);
         window.streakReset();
-        Quiz.feedback(container, false, 'Снова неверно — интервал сброшен. Карточка вернётся через 10 минут.', null);
+        container.appendChild(Quiz.h('div', 'q-hint',
+          '❌ Снова неверно — интервал сброшен, карточка вернётся через 10 минут.'));
       }
-      Quiz.nextBtn(container, 'Дальше по колоде →', function () { onDone(); });
     };
 
     if (m.module === 'blitz') {

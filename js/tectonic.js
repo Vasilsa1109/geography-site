@@ -70,7 +70,7 @@
         }
         Quiz.feedback(wrap, correct, poly.name + ' — ' + EP()[poly.epoch].label,
           '<p>' + EP()[poly.epoch].note + '</p><p><b>Типичные полезные ископаемые:</b> ' + poly.minerals + '</p>');
-        Quiz.nextBtn(wrap, opts.review ? 'Готово' : 'Следующая структура →', function () { onDone(correct); });
+        Quiz.nextBtn(wrap, opts.review ? 'Дальше →' : 'Следующая структура →', function () { onDone(correct); });
       };
       palette.appendChild(b);
     });
@@ -112,7 +112,7 @@
           found.n++;
           layer.setStyle({ color: '#4f7942', fillColor: '#4f7942', fillOpacity: 0.55 });
           counter.innerHTML = 'Найдено ' + found.n + ' из ' + found.total + ' · ошибок: ' + found.wrong;
-          if (found.n === found.total) finish();
+          if (found.n === found.total) doneBtn.onclick();
         } else {
           found.wrong++;
           layer.setStyle({ color: '#c0392b', fillColor: '#c0392b', fillOpacity: 0.35 });
@@ -121,22 +121,19 @@
       });
     });
 
-    function finish() {
-      doneBtn.disabled = false;
-    }
     doneBtn.onclick = function () {
-      if (doneBtn.disabled) return;
       var correct = found.n === found.total && found.wrong === 0;
       var body = '<p>' + e.note + '</p><p>Найдено областей: ' + found.n + ' из ' + found.total +
         ', ошибочных кликов: ' + found.wrong + '.</p>' +
         '<p>Этому классу структур соответствуют: ' +
         DB().filter(function (p) { return p.epoch === target; }).map(function (p) { return p.name; }).join(', ') + '.</p>';
-      if (correct) { window.streakCorrect(); } else { window.streakReset(); }
-      App.registerAnswer('tectonic', 'filter-' + target, correct, 'Тектоника', e.label, correct ? 15 : 0);
+      if (!opts.review) {
+        if (correct) { window.streakCorrect(); } else { window.streakReset(); }
+        App.registerAnswer('tectonic', 'filter-' + target, correct, 'Тектоника', e.label, correct ? 15 : 0);
+      }
       Quiz.feedback(wrap, correct, e.label, body);
-      Quiz.nextBtn(wrap, 'В меню модуля →', function () { onDone(correct); });
+      Quiz.nextBtn(wrap, opts.review ? 'Дальше →' : 'В меню модуля →', function () { onDone(correct); });
     };
-    doneBtn.disabled = true;
   }
 
   function render(container) {

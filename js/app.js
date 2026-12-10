@@ -10,7 +10,7 @@
 
     defaults: function () {
       return { xp: 0, answered: 0, correct: 0, bestStreak: 0, difficulty: 'base',
-               mistakes: [], history: {}, lastSim: null };
+               mistakes: [], history: {}, mhistory: {}, lastSim: null };
     },
 
     load: function () {
@@ -107,6 +107,10 @@
     registerView: function (id, view) { this.views[id] = view; },
 
     show: function (id) {
+      /* Остановить таймеры и убрать карты предыдущего экрана. */
+      if (window.Quiz) Quiz.stopAllTimers();
+      if (window.MapView) MapView.cleanupMaps();
+      if (window.TectonicView) TectonicView.cleanup();
       var container = document.getElementById('view');
       if (!container) return;
       container.innerHTML = '';
@@ -122,9 +126,12 @@
       var el = document.getElementById('hud');
       if (!el) return;
       var due = this.dueMistakes().length;
+      var lvl = this.level();
+      var xpBar = '<span class="xpbar" title="До уровня ' + (lvl + 1) + ': ' + (100 - this.xpInLevel()) + ' XP">' +
+        '<span style="width:' + this.xpInLevel() + '%"></span></span>';
       el.innerHTML =
-        '<div class="hud-item" title="Опыт">⭐ ' + s.xp + ' <span class="muted">ур.' + this.level() + '</span></div>' +
-        '<div class="hud-item" title="Серия верных ответов">🔥 стрик: ' + (window.currentStreak || 0) + '</div>' +
+        '<div class="hud-item" title="Опыт">⭐ ' + s.xp + ' <span class="muted">ур.' + lvl + '</span>' + xpBar + '</div>' +
+        '<div class="hud-item" title="Серия верных ответов">🔥 стрик: ' + (window.currentStreak || 0) + ' <span class="muted">(рекорд ' + s.bestStreak + ')</span></div>' +
         '<div class="hud-item" title="Точность">' + (s.answered ? Math.round(100 * s.correct / s.answered) : 0) + '%</div>' +
         '<div class="hud-item" title="Сложность">' +
         '<button class="mini-btn' + (s.difficulty === 'base' ? ' active' : '') + '" data-diff="base">База</button>' +

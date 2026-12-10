@@ -23,21 +23,35 @@
 
     clear: function (el) { while (el.firstChild) el.removeChild(el.firstChild); },
 
-    /* Таймер обратного отсчёта. Возвращает {stop, remain} */
-    timer: function (seconds, el, onEnd) {
+    /* Таймер обратного отсчёта. Возвращает {stop, remain}. */
+    _timers: [],
+    timer: function (seconds, el, onEnd, fmt) {
       var remain = seconds, t = null;
       var paint = function () {
-        el.textContent = '⏱ ' + remain + ' с';
+        el.textContent = fmt ? fmt(remain) : ('⏱ ' + remain + ' с');
         el.classList.toggle('urgent', remain <= 5);
       };
       var stop = function () { if (t) { clearInterval(t); t = null; } };
+      var self = { stop: stop, get remain() { return remain; } };
+      this._timers.push(self);
       paint();
       t = setInterval(function () {
         remain--;
         if (remain <= 0) { stop(); onEnd(); }
         else paint();
       }, 1000);
-      return { stop: stop, get remain() { return remain; } };
+      return self;
+    },
+
+    /* Остановить все запущенные таймеры (при смене экрана). */
+    stopAllTimers: function () {
+      this._timers.forEach(function (t) { t.stop(); });
+      this._timers = [];
+    },
+
+    fmtClock: function (sec) {
+      var m = Math.floor(sec / 60), s = sec % 60;
+      return '⏱ ' + m + ':' + (s < 10 ? '0' : '') + s;
     },
 
     /* Панель разбора после ответа. */

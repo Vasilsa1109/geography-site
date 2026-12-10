@@ -4,6 +4,8 @@
 
   var DB = function () { return window.DB_BLITZ; };
   var TIMER = { base: 30, hard: 20 };
+  var TOPICS = ['Все темы', 'Рельеф', 'Гидросфера', 'Атмосфера', 'Природные зоны', 'Космоснимки', 'Хозяйство', 'Биосфера'];
+  var currentTopic = 'Все темы';
   var round = null;
 
   function imgUrl(key) { return window.IMG[key]; }
@@ -31,11 +33,17 @@
     wrap.appendChild(head);
 
     var img = Quiz.h('div', 'q-img-wrap');
+    var a = document.createElement('a');
+    a.href = imgUrl(q.img);
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.title = 'Открыть изображение крупно (в новой вкладке)';
     var im = document.createElement('img');
     im.className = 'q-img';
     im.alt = 'Вопрос';
     im.src = imgUrl(q.img);
-    img.appendChild(im);
+    a.appendChild(im);
+    img.appendChild(a);
     wrap.appendChild(img);
 
     var hint = Quiz.h('div', 'q-hint', hard ? 'Введите термин вручную (без подсказок):' : 'Что изображено? Выберите вариант:');
@@ -45,10 +53,16 @@
     wrap.appendChild(answersRow);
 
     var answered = false;
+    var keyHandler = null;
+
+    function cleanupKeys() {
+      if (keyHandler) { document.removeEventListener('keydown', keyHandler); keyHandler = null; }
+    }
 
     function finish(correct) {
       if (answered) return;
       answered = true;
+      cleanupKeys();
       if (t) t.stop();
       var body = '<p><b>Генезис:</b> ' + q.genesis + '</p>' +
                  '<p><b>Диагностические признаки:</b> ' + q.diag + '</p>' +
@@ -66,17 +80,20 @@
         tw.onclick = function () { window.TwinsView && TwinsView.startPair(linkId); };
         wrap.appendChild(tw);
       }
-      Quiz.nextBtn(wrap, opts.review ? 'Готово' : 'Следующий вопрос →', function () { onDone(correct); });
+      Quiz.nextBtn(wrap, opts.review ? 'Дальше →' : 'Следующий вопрос →', function () { onDone(correct); });
     }
 
     var t = null;
-    if (!opts.review) {
+    if (!opts.review && !opts.noTimer) {
       t = Quiz.timer(TIMER[hard ? 'hard' : 'base'], timerEl, function () { finish(false); });
+    } else if (opts.noTimer) {
+      timerEl.textContent = 'без таймера';
     } else {
       timerEl.textContent = '🔁 повторение';
     }
 
     if (!hard) {
+      var buttons = [];
       Quiz.shuffle(q.options.slice()).forEach(function (opt) {
         var b = Quiz.h('button', 'opt-btn', opt);
         b.onclick = function () {
@@ -85,7 +102,20 @@
           finish(opt === q.answer);
         };
         answersRow.appendChild(b);
+        buttons.push(b);
       });
+      /* Горячие клавиши 1–4 (не в повторении и не в симуляции). */
+      if (!opts.review && !opts.noTimer) {
+        keyHandler = function (e) {
+          var n = parseInt(e.key, 10);
+          if (n >= 1 && n <= buttons.length && !answered) {
+            e.preventDefault();
+            buttons[n - 1].click();
+          }
+        };
+        document.addEventListener('keydown', keyHandler);
+        wrap.appendChild(Quiz.h('div', 'q-hint', 'Подсказка: клавиши 1–4 выбирают вариант.'));
+      }
     } else {
       var input = document.createElement('input');
       input.className = 'text-input';
@@ -109,9 +139,10 @@
     }
   }
 
-  function startRound(container, n) {
-    var pool = Quiz.shuffle(DB()).slice(0, n || 10);
-    round = { pool: pool, idx: 0, correct: 0, results: [] };
+  function startRound(container, n, topic) {
+    var pool = DB().filter(function (q) { return topic === 'Все темы' || q.topic === topic; });
+    var qs = Quiz.pickN(pool, Math.min(n || 10, pool.length));
+    round = { pool: qs, idx: 0, correct: 0, results: [] };
     next(container);
   }
 
@@ -136,7 +167,7 @@
       c.appendChild(Quiz.h('p', 'muted', 'Ошибки отправлены в колоду повторения: ' +
         wrong.map(function (r) { return r.q.answer; }).join(', ')));
     }
-    Quiz.nextBtn(c, 'Ещё раунд', function () { startRound(container); });
+    Quiz.nextBtn(c, 'Ещё раунд', function () { startRound(container, round.pool.length, currentTopic); });
     Quiz.nextBtn(c, 'В меню', function () { render(container); }).classList.add('secondary');
     container.appendChild(c);
   }
@@ -149,9 +180,17 @@
       'Опознайте объект по изображению за отведённое время — как в мультимедийном туре олимпиады. ' +
       'После ответа открывается карточка разбора: генезис и диагностические признаки. ' +
       App.diff() === 'hard' ? 'Олимпиадная сложность: 20 секунд и ввод термина вручную.' : 'База: 30 секунд и 4 варианта ответа.'));
-    intro.appendChild(Quiz.h('p', 'muted', 'В базе: ' + DB().length + ' объектов (рельеф, облака, космоснимки, хозяйство).'));
-    Quiz.nextBtn(intro, '▶ Начать раунд (10 вопросов)', function () { startRound(container, 10); });
-    Quiz.nextBtn(intro, '▶ Длинный раунд (20 вопросов)', function () { startRound(container, 20); }).classList.add('secondary');
+    intro.appendChild(Quiz.h('p', 'muted', 'В базе: ' + DB().length + ' объектов (рельеф, облака, космоснимки, хозяйство). Клик по фото — увеличить.'));
+    var topics = Quiz.h('div', 'chip-row');
+    TOPICS.forEach(function (t) {
+      var b = Quiz.h('button', 'chip-btn' + (t === currentTopic ? ' active' : ''), t);
+      b.onclick = function () { currentTopic = t; render(container); };
+      topics.appendChild(b);
+    });
+    intro.appendChild(topics);
+    var inTopic = DB().filter(function (q) { return currentTopic === 'Все темы' || q.topic === currentTopic; }).length;
+    Quiz.nextBtn(intro, '▶ Начать раунд (10 вопросов)', function () { startRound(container, 10, currentTopic); });
+    Quiz.nextBtn(intro, '▶ Длинный раунд (' + inTopic + ')', function () { startRound(container, inTopic, currentTopic); }).classList.add('secondary');
     container.appendChild(intro);
   }
 

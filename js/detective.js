@@ -28,6 +28,7 @@
     var map = L.map(mapEl, { center: [20, 10], zoom: 2, worldCopyJump: true });
     L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png',
       { maxZoom: 18, attribution: '© OpenStreetMap contributors, © CARTO' }).addTo(map);
+    if (window.MapView) window.MapView.track(map);
     setTimeout(function () { map.invalidateSize(); }, 50);
 
     var answered = false, opened = 0;
@@ -65,7 +66,7 @@
       Quiz.feedback(wrap, correct, c.answer,
         '<p>' + c.note + '</p><p>Улик открыто: ' + opened + ' · промах: ' +
         distKm.toLocaleString('ru-RU') + ' км (допуск ' + c.tol + ' км).</p>');
-      Quiz.nextBtn(wrap, opts.review ? 'Готово' : 'Следующее дело →', function () { onDone(correct); });
+      Quiz.nextBtn(wrap, opts.review ? 'Дальше →' : 'Следующее дело →', function () { onDone(correct); });
       map.fitBounds(L.latLngBounds([[ev.latlng.lat, ev.latlng.lng], [c.lat, c.lon]]).pad(0.4));
     });
   }
