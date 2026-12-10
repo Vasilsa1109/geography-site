@@ -99,9 +99,30 @@
     wrap.appendChild(status);
     container.appendChild(wrap);
 
-    var map = newMap(mapEl, style);
+    var map = newMap(mapEl, style === 'zoom' ? 'blind' : style);
     setTimeout(function () { map.invalidateSize(); }, 50);
-    map.fitWorld();
+    var zoomSteps = 0;
+    if (style === 'zoom') {
+      map.setView([item.lat, item.lon], 10);
+      var zoomInfo = Quiz.h('div', 'q-hint',
+        'Определите объект по фрагменту местности. Отдаление даёт контекст, но снижает баллы: ' +
+        '<b class="zoom-pts">16</b> → минимум 6.');
+      var zbtn = Quiz.h('button', 'secondary zoom-btn', '🔍 Отдалить');
+      var zoomRow = Quiz.h('div', 'zoom-row');
+      zoomRow.appendChild(zbtn);
+      zoomRow.appendChild(zoomInfo);
+      wrap.insertBefore(zoomRow, status);
+      zbtn.onclick = function () {
+        if (answered) return;
+        zoomSteps++;
+        var z = Math.max(2, map.getZoom() - 2);
+        map.setZoom(z);
+        zoomInfo.querySelector('.zoom-pts').textContent = Math.max(6, 16 - 4 * zoomSteps);
+        if (z <= 2) zbtn.disabled = true;
+      };
+    } else {
+      map.fitWorld();
+    }
 
     var answered = false;
     map.on('click', function (e) {
@@ -128,10 +149,17 @@
 
       if (!opts.review) {
         Quiz[correct ? 'ok' : 'fail']();
-        App.registerAnswer('map', item.id, correct, item.type, 'Номенклатура',
-          correct ? Quiz.bonus(distKm < tol / 3 ? 14 : 10) : 0);
+        var pts = 0;
+        if (correct) {
+          pts = style === 'zoom'
+            ? Math.max(6, 16 - 4 * zoomSteps)
+            : (distKm < tol / 3 ? 14 : 10);
+        }
+        App.registerAnswer('map', item.id, correct, item.type, 'Номенклатура', Quiz.bonus(pts));
       }
-      Quiz.feedback(wrap, correct, item.name, '<p>' + item.hint + '</p><p>' + info + '</p>');
+      Quiz.feedback(wrap, correct, item.name,
+        '<p>' + item.hint + '</p><p>' + info + '</p>' +
+        (style === 'zoom' && zoomSteps ? '<p>Отдалений использовано: ' + zoomSteps + '.</p>' : ''));
       Quiz.nextBtn(wrap, opts.review ? 'Дальше →' : 'Следующий вопрос →', function () { onDone(correct, distKm); });
       map.fitBounds(L.latLngBounds([[e.latlng.lat, e.latlng.lng], [item.lat, item.lon]]).pad(0.4));
     });
@@ -173,7 +201,8 @@
     [
       ['classic', 'Классика (с подписями)'],
       ['blind', 'Слепая (без подписей)'],
-      ['hardcore', 'Хардкор (сетка координат)']
+      ['hardcore', 'Хардкор (сетка координат)'],
+      ['zoom', 'Слепой зум (фрагмент)']
     ].forEach(function (s) {
       var l = document.createElement('label');
       l.className = 'chip';

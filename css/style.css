@@ -381,9 +381,80 @@ main {
 /* ---------- Leaflet-поправки ---------- */
 .leaflet-container { font: inherit; }
 
+/* ---------- Источники ---------- */
+.src-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.src-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 14px;
+  text-decoration: none;
+  color: var(--ink);
+}
+.src-item:hover { border-color: var(--accent); background: var(--accent-soft); }
+.src-name { font-weight: bold; color: var(--accent); }
+.src-desc { font-size: 13.5px; color: var(--muted); }
+.src-title { margin-bottom: 2px; }
+.src-note { margin: 2px 0 8px; font-size: 13.5px; }
+
+/* ---------- Слепой зум ---------- */
+.zoom-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.zoom-btn { padding: 7px 14px; font-size: 14px; margin: 0; }
+
+/* ---------- Тач ---------- */
+button, .nav-btn, .chip, .chip-btn { touch-action: manipulation; }
+
+/* ---------- Мобильная адаптация ---------- */
 @media (max-width: 720px) {
+  .header-inner { padding: 8px 10px; gap: 8px; }
+  .brand { font-size: 15px; }
+  nav {
+    order: 3;
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  nav::-webkit-scrollbar { display: none; }
+  .nav-btn { flex: 0 0 auto; padding: 8px 14px; font-size: 14px; white-space: nowrap; }
+  #hud { margin-left: 0; gap: 8px; }
+  .hud-item { font-size: 13px; }
+  .xpbar { width: 48px; }
+  main { margin: 14px auto 40px; padding: 0 10px; }
+  .q-card { padding: 14px; border-radius: 12px; }
+  .q-ask { font-size: 17px; }
   .q-map { height: 300px; }
   .q-map-tall { height: 360px; }
-  .break-row { grid-template-columns: 1fr 50px 1fr; }
-  #hud { margin-left: 0; }
+  .q-img { max-height: 300px; }
+  .q-options { flex-direction: column; }
+  .opt-btn, .pair-btn, .palette-btn { padding: 12px 14px; font-size: 15px; }
+  .text-input { min-width: 0; width: 100%; }
+  .chip, .chip-btn { padding: 6px 12px; }
+  .break-row { grid-template-columns: 1fr 46px 1fr; }
+  .primary, .secondary { width: 100%; margin: 6px 0 0; padding: 11px 16px; }
+  .mini-btn { padding: 5px 10px; }
+  .deck-row { font-size: 13.5px; }
+  .heat-table { font-size: 12.5px; display: block; overflow-x: auto; }
+  .src-item { padding: 10px 12px; }
+  .sim-head { flex-wrap: wrap; gap: 6px; }
+}
+
+@media (max-width: 480px) {
+  .q-map { height: 260px; }
+  .q-map-tall { height: 300px; }
+  .q-img { max-height: 240px; }
+  .score-big { font-size: 28px; }
+  .q-ask { font-size: 16px; }
+  .legend { gap: 6px 12px; }
 }
