@@ -18,7 +18,7 @@
     if (window.MapView) window.MapView.cleanupMaps();
     var last = App.state.lastSim;
     var intro = Quiz.h('div', 'q-card intro');
-    intro.appendChild(Quiz.h('h1', '', '⏳ Пробный тур'));
+    intro.appendChild(Quiz.h('h1', '', 'Пробный тур'));
     intro.appendChild(Quiz.h('p', 'muted',
       'Симулятор олимпиадного тура: 20 вопросов всех модулей, общий таймер 25 минут, ' +
       'возврат к предыдущему вопросу запрещён. В конце — разбор в процентах по каждому разделу.'));

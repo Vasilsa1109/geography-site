@@ -28,7 +28,7 @@
     timer: function (seconds, el, onEnd, fmt) {
       var remain = seconds, t = null;
       var paint = function () {
-        el.textContent = fmt ? fmt(remain) : ('⏱ ' + remain + ' с');
+        el.textContent = fmt ? fmt(remain) : (remain + ' с');
         el.classList.toggle('urgent', remain <= 5);
       };
       var stop = function () { if (t) { clearInterval(t); t = null; } };
@@ -51,13 +51,13 @@
 
     fmtClock: function (sec) {
       var m = Math.floor(sec / 60), s = sec % 60;
-      return '⏱ ' + m + ':' + (s < 10 ? '0' : '') + s;
+      return m + ':' + (s < 10 ? '0' : '') + s;
     },
 
     /* Панель разбора после ответа. */
     feedback: function (container, correct, title, bodyHtml) {
       var box = this.h('div', 'feedback ' + (correct ? 'ok' : 'fail'));
-      box.appendChild(this.h('div', 'feedback-title', (correct ? '✅ Верно! ' : '❌ ') + title));
+      box.appendChild(this.h('div', 'feedback-title', (correct ? 'Верно. ' : 'Мимо. ') + title));
       if (bodyHtml) {
         var b = this.h('div', 'feedback-body');
         b.innerHTML = bodyHtml;

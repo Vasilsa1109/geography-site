@@ -177,7 +177,7 @@
   function render(container) {
     Quiz.clear(container);
     var intro = Quiz.h('div', 'q-card intro');
-    intro.appendChild(Quiz.h('h1', '', '🎬 Мультимедийный блиц'));
+    intro.appendChild(Quiz.h('h1', '', 'Мультимедийный блиц'));
     intro.appendChild(Quiz.h('p', 'muted',
       'Опознайте объект по изображению за отведённое время — как в мультимедийном туре олимпиады. ' +
       'После ответа открывается карточка разбора: генезис и диагностические признаки. ' +
