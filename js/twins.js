@@ -68,7 +68,7 @@
   function render(container) {
     Quiz.clear(container);
     var intro = Quiz.h('div', 'q-card intro');
-    intro.appendChild(Quiz.h('h1', '', '↔ Объекты-близнецы'));
+    intro.appendChild(Quiz.h('h1', '', 'Объекты-близнецы'));
     intro.appendChild(Quiz.h('p', 'muted',
       'Объекты, которые вечно путают на олимпиадах: Атакама и Намиб, Гольфстрим и Куросио, ' +
       'карст и термокарст, байкальская и каледонская складчатости. После серии вопросов — таблица отличий.'));

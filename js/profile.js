@@ -23,14 +23,14 @@
     var s = App.state;
 
     var stats = Quiz.h('div', 'q-card');
-    stats.appendChild(Quiz.h('h1', '', '📈 Профиль: тепловая карта знаний'));
+    stats.appendChild(Quiz.h('h1', '', 'Профиль: тепловая карта знаний'));
     var row = Quiz.h('div', 'stat-row');
     [
       ['⭐ Опыт', s.xp + ' (уровень ' + App.level() + ')'],
       ['✔ Ответов', s.answered + ' из них верных ' + s.correct],
       ['🎯 Точность', (s.answered ? Math.round(100 * s.correct / s.answered) : 0) + '%'],
       ['🔥 Лучший стрик', s.bestStreak],
-      ['📌 В колоде ошибок', s.mistakes.length]
+      ['В колоде ошибок', s.mistakes.length]
     ].forEach(function (x) {
       var c = Quiz.h('div', 'stat-box');
       c.innerHTML = '<div class="stat-label">' + x[0] + '</div><div class="stat-value">' + x[1] + '</div>';

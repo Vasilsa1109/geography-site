@@ -136,7 +136,7 @@
         '<div class="hud-item" title="Сложность">' +
         '<button class="mini-btn' + (s.difficulty === 'base' ? ' active' : '') + '" data-diff="base">База</button>' +
         '<button class="mini-btn' + (s.difficulty === 'hard' ? ' active' : '') + '" data-diff="hard">Олимпиадная</button></div>' +
-        (due ? '<a class="hud-item hud-alert" href="#" data-goto="mistakes">📌 к повторению: ' + due + '</a>' : '');
+        (due ? '<a class="hud-item hud-alert" href="#" data-goto="mistakes">к повторению: ' + due + '</a>' : '');
       el.querySelectorAll('[data-diff]').forEach(function (b) {
         b.onclick = function () { App.setDifficulty(b.dataset.diff); };
       });

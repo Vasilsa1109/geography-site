@@ -18,9 +18,9 @@
   function render(container) {
     Quiz.clear(container);
     var intro = Quiz.h('div', 'q-card intro');
-    intro.appendChild(Quiz.h('h1', '', '📖 Теория и лекции'));
+    intro.appendChild(Quiz.h('h1', '', 'Теория'));
     intro.appendChild(Quiz.h('p', 'muted',
-      'Краткие конспекты по ключевым темам олимпиадной географии: картография, природа, Беларусь, Казахстан, мир. Открывайте тему и повторяйте перед туром.'));
+      'Конспекты к турам: картография, природа, Беларусь, Казахстан, мир. Откройте тему — и повторите по дороге на олимпиаду.'));
     container.appendChild(intro);
 
     var searchCard = Quiz.h('div', 'q-card');
@@ -63,7 +63,7 @@
           body.appendChild(ul);
           if (topic.facts && topic.facts.length) {
             var facts = Quiz.h('div', 'theory-facts');
-            facts.appendChild(Quiz.h('div', 'theory-facts-title', '⚡ Запомнить'));
+            facts.appendChild(Quiz.h('div', 'theory-facts-title', 'Запомнить'));
             var ful = Quiz.h('ul', 'theory-list');
             topic.facts.forEach(function (f) {
               var li = document.createElement('li');

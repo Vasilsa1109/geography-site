@@ -14,28 +14,32 @@
   function labelOf(m) {
     if (m.module === 'blitz') {
       var q = window.DB_BLITZ.filter(function (x) { return x.id === m.qid; })[0];
-      return q ? '🎬 ' + q.answer : '🎬 ' + m.qid;
+      return q ? q.answer : m.qid;
     }
     if (m.module === 'map') {
       var o = window.DB_MAP.filter(function (x) { return x.id === m.qid; })[0];
-      return o ? '🗺 ' + o.name : '🗺 ' + m.qid;
+      return o ? o.name : m.qid;
     }
     if (m.module === 'tectonic') {
       if (m.qid.indexOf('filter-') === 0) {
         var ep = window.DB_EPOCHS[m.qid.slice(7)];
-        return '⛰ Фильтр: ' + (ep ? ep.label : m.qid);
+        return 'Фильтр: ' + (ep ? ep.label : m.qid);
       }
       var p = window.DB_TECTONIC.filter(function (x) { return x.id === m.qid; })[0];
-      return p ? '⛰ ' + p.name : '⛰ ' + m.qid;
+      return p ? p.name : m.qid;
     }
     if (m.module === 'detective') {
       var c = window.DB_DETECTIVE.filter(function (x) { return x.id === m.qid; })[0];
-      return c ? '🕵 ' + c.answer : '🕵 ' + m.qid;
+      return c ? c.answer : m.qid;
     }
     if (m.module === 'twins') {
       var pairId = m.qid.split(':')[0];
       var t = window.DB_TWINS.filter(function (x) { return x.id === pairId; })[0];
-      return t ? '↔ ' + t.a + ' / ' + t.b : '↔ ' + m.qid;
+      return t ? t.a + ' / ' + t.b : m.qid;
+    }
+    if (m.module === 'hard') {
+      var item = window.DB_OBSCURA.filter(function (x) { return x.id === m.qid; })[0];
+      return item ? item.q : m.qid;
     }
     return m.qid;
   }
@@ -47,13 +51,13 @@
         var r = App.mistakeSolvedOnce(m.qid);
         App.addXP(5);
         container.appendChild(Quiz.h('div', 'q-hint', r.solved ?
-          '✅ Карточка выучена и удалена из колоды! (+5 XP)' :
-          '✅ Верно (+5 XP). Следующее повторение: ' + fmtDue(r.nextDue)));
+          'Карточка выучена и удалена из колоды (+5 XP)' :
+          'Верно (+5 XP). Следующее повторение: ' + fmtDue(r.nextDue)));
       } else {
         App.addMistake(m.module, m.qid);
         window.streakReset();
         container.appendChild(Quiz.h('div', 'q-hint',
-          '❌ Снова неверно — интервал сброшен, карточка вернётся через 10 минут.'));
+          'Снова неверно — интервал сброшен, карточка вернётся через 10 минут.'));
       }
     };
 
@@ -83,6 +87,10 @@
         return window.TwinsView.renderQuestion(container, pair, pair.questions[qi], finish, { review: true });
       }
     }
+    if (m.module === 'hard') {
+      var item = window.DB_OBSCURA.filter(function (x) { return x.id === m.qid; })[0];
+      if (item) return window.ObscuraView.renderQuestion(container, item, function (ok) { finish(ok); }, { review: true });
+    }
     App.removeMistake(m.qid);
     onDone();
   }
@@ -94,7 +102,7 @@
     var due = App.dueMistakes();
 
     var intro = Quiz.h('div', 'q-card intro');
-    intro.appendChild(Quiz.h('h1', '', '📌 Работа над ошибками'));
+    intro.appendChild(Quiz.h('h1', '', 'Работа над ошибками'));
     intro.appendChild(Quiz.h('p', 'muted',
       'Все неверные ответы из трёх модулей попадают сюда автоматически. ' +
       'Колода повторяется по интервальному алгоритму: 10 минут → 1 день → 3 дня. ' +
@@ -104,7 +112,7 @@
 
     if (due.length) {
       var c = Quiz.h('div', 'q-card');
-      Quiz.nextBtn(c, '▶ Повторять готовые (' + due.length + ')', function () { runDeck(container, due.slice()); });
+      Quiz.nextBtn(c, 'Повторять готовые (' + due.length + ')', function () { runDeck(container, due.slice()); });
       container.appendChild(c);
     } else if (all.length) {
       container.appendChild(Quiz.h('div', 'q-card muted', 'Пока нечего повторять — карточки появятся по расписанию.'));
