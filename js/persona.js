@@ -1,6 +1,7 @@
 /* Модуль «Тесты»: развлекательные тесты личности.
-   «Какая страна тебе подходит» — 9 вопросов про образ жизни, 78 стран.
-   «Ты как страна» — 8 вопросов про поведение, 78 характеров.
+   «Какая страна тебе подходит» — 23 вопроса про образ жизни, 85 стран.
+   «Ты как страна» — 21 вопрос про поведение, 85 характеров.
+   Часть вопросов мульти-выбор: можно отметить несколько вариантов сразу.
    Сходство считается как косинусная метрика между вектором ответов и профилем страны → процент. */
 (function () {
   'use strict';
@@ -57,16 +58,27 @@
   function renderQuestion(container) {
     var qs = window.PERSONA_QUESTIONS[mode];
     var q = qs[idx];
+    var isMulti = !!q[2];
+    var selected = {};
     var card = Quiz.h('div', 'q-card');
     card.appendChild(Quiz.h('div', 'q-head',
       '<span class="q-tag">' + MODE[mode] + ' · вопрос ' + (idx + 1) + ' из ' + qs.length + '</span>'));
     card.appendChild(Quiz.h('p', 'q-ask', q[0]));
 
+    if (isMulti) card.appendChild(Quiz.h('p', 'q-hint', 'Можно выбрать несколько вариантов сразу.'));
+
     var wrap = Quiz.h('div', 'q-options');
-    q[1].forEach(function (opt) {
+    var confirmBtn = null;
+    q[1].forEach(function (opt, oi) {
       var b = Quiz.h('button', 'opt-btn', opt[0]);
       b.type = 'button';
       b.onclick = function () {
+        if (isMulti) {
+          if (selected[oi]) { delete selected[oi]; b.className = 'opt-btn'; }
+          else { selected[oi] = true; b.className = 'opt-btn selected'; }
+          if (confirmBtn) confirmBtn.disabled = !Object.keys(selected).length;
+          return;
+        }
         var dims = opt[1];
         var k;
         for (k in dims) {
@@ -80,6 +92,30 @@
       wrap.appendChild(b);
     });
     card.appendChild(wrap);
+
+    if (isMulti) {
+      confirmBtn = Quiz.h('button', 'opt-btn', 'Ответить');
+      confirmBtn.type = 'button';
+      confirmBtn.disabled = true;
+      confirmBtn.onclick = function () {
+        var any = false;
+        q[1].forEach(function (opt, oi) {
+          if (!selected[oi]) return;
+          any = true;
+          var k;
+          for (k in opt[1]) {
+            scores[k] = (scores[k] || 0) + opt[1][k];
+          }
+        });
+        App.addXP(any ? 3 : 1);
+        idx += 1;
+        if (idx >= qs.length) App.addXP(10);
+        render(container);
+      };
+      var act = Quiz.h('div', 'q-options');
+      act.appendChild(confirmBtn);
+      card.appendChild(act);
+    }
     container.appendChild(card);
   }
 
@@ -140,7 +176,8 @@
     intro.appendChild(Quiz.h('h1', '', 'Тесты: страна и характер'));
     intro.appendChild(Quiz.h('p', 'muted',
       'Развлекательные тесты: «Какая страна тебе подходит» — по образу жизни, климату, темпу и вкусам; ' +
-      '«Ты как страна» — по поведению и привычкам. Результат — флаг, описание и процент сходства.'));
+      '«Ты как страна» — по поведению и привычкам. В некоторых вопросах можно отметить несколько вариантов сразу. ' +
+      'Результат — флаг, описание и процент сходства.'));
     container.appendChild(intro);
 
     var tabs = Quiz.h('div', 'q-options');
