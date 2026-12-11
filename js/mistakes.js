@@ -61,6 +61,9 @@
     if (m.module === 'records' && window.RecordsView) {
       return window.RecordsView.labelOf(m.qid);
     }
+    if (m.module === 'bel' && window.BelarusView) {
+      return window.BelarusView.labelOf(m.qid);
+    }
     return m.qid;
   }
 
@@ -145,6 +148,9 @@
     if (m.module === 'records' && window.RecordsView && m.qid.indexOf('rec|') === 0 &&
         window.RECORDS_BY_ID[m.qid.slice(4)]) {
       return window.RecordsView.renderReview(container, m.qid, function (ok) { finish(ok); });
+    }
+    if (m.module === 'bel' && window.BelarusView && m.qid.indexOf('bel|') === 0) {
+      return window.BelarusView.renderReview(container, m.qid, function (ok) { finish(ok); });
     }
     App.removeMistake(m.qid);
     onDone();
