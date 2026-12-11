@@ -119,12 +119,12 @@
     input.focus();
   }
 
-  /* ---------- Места: фото → страна или страна → место ---------- */
+  /* ---------- Места: фото → страна, страна → место, место → город ---------- */
   function runLandmark(container, done) {
     var lm = pick(window.LANDMARKS);
-    var kind = pick(['country', 'place']);
-    var qid = (kind === 'country' ? 'lm|' : 'lmc|') + lm.n;
-    var others, options, correct;
+    var kind = pick(['country', 'place', 'city']);
+    var qid = (kind === 'country' ? 'lm|' : kind === 'city' ? 'lmg|' : 'lmc|') + lm.n;
+    var others, options, correct, ask;
 
     var card = Quiz.h('div', 'q-card');
     card.appendChild(Quiz.h('div', 'q-head', '<span class="q-tag">Города · достопримечательности</span>'));
@@ -134,15 +134,30 @@
       others = shuffle(window.WORLD.filter(function (o) { return o.c !== lm.c; })).slice(0, 3);
       options = shuffle(others.map(function (o) { return o.c; }).concat([lm.c]));
       correct = lm.c;
-      card.appendChild(Quiz.h('p', 'q-ask', 'Какая страна?'));
+      ask = 'Какая страна?';
+      window.WorldPhoto.renderPhoto(photoHolder, lm.n);
+      card.appendChild(photoHolder);
+    } else if (kind === 'city') {
+      var cityPool = window.LANDMARKS.filter(function (o) { return o.n !== lm.n && o.city !== lm.city; });
+      var sameCountry = cityPool.filter(function (o) { return o.c === lm.c; });
+      var seen = {};
+      others = shuffle(sameCountry.length >= 3 ? sameCountry : cityPool).filter(function (o) {
+        if (seen[o.city]) return false;
+        seen[o.city] = true;
+        return true;
+      }).slice(0, 3);
+      options = shuffle(others.map(function (o) { return o.city; }).concat([lm.city]));
+      correct = lm.city;
+      ask = flagByCountry(lm.c) + ' В каком городе или регионе находится <b>' + lm.n + '</b>?';
       window.WorldPhoto.renderPhoto(photoHolder, lm.n);
       card.appendChild(photoHolder);
     } else {
       others = shuffle(window.LANDMARKS.filter(function (o) { return o.n !== lm.n && o.c !== lm.c; })).slice(0, 3);
       options = shuffle(others.map(function (o) { return o.n; }).concat([lm.n]));
       correct = lm.n;
-      card.appendChild(Quiz.h('p', 'q-ask', flagByCountry(lm.c) + ' Какая достопримечательность находится в <b>' + lm.c + '</b>?'));
+      ask = flagByCountry(lm.c) + ' Какая достопримечательность находится в <b>' + lm.c + '</b>?';
     }
+    card.appendChild(Quiz.h('p', 'q-ask', ask));
 
     var wrap = Quiz.h('div', 'q-options');
     options.forEach(function (opt) {
@@ -274,6 +289,7 @@
     }
     var lm = window.LANDMARKS.filter(function (o) { return o.n === parts[1]; })[0];
     if (!lm) return qid;
+    if (parts[0] === 'lmg') return 'Где находится ' + lm.n + '? (город)';
     return parts[0] === 'lmc' ? 'Где находится ' + lm.n + '?' : lm.n + ' — ' + lm.c;
   }
 
@@ -308,6 +324,39 @@
     }
     var lm = window.LANDMARKS.filter(function (o) { return o.n === parts[1]; })[0];
     if (!lm) { App.removeMistake(qid); finish(true); return; }
+    if (parts[0] === 'lmg') {
+      var cityPool = window.LANDMARKS.filter(function (o) { return o.n !== lm.n && o.city !== lm.city; });
+      var seen = {};
+      var cityOthers = shuffle(cityPool).filter(function (o) {
+        if (seen[o.city]) return false;
+        seen[o.city] = true;
+        return true;
+      }).slice(0, 3);
+      var cityOptions = shuffle(cityOthers.map(function (o) { return o.city; }).concat([lm.city]));
+      var cardC = Quiz.h('div', 'q-card');
+      cardC.appendChild(Quiz.h('div', 'q-head', '<span class="q-tag">Повтор · города</span>'));
+      cardC.appendChild(Quiz.h('p', 'q-ask', flagByCountry(lm.c) + ' В каком городе или регионе находится <b>' + lm.n + '</b>?'));
+      var phC = Quiz.h('div', 'world-photo-holder');
+      window.WorldPhoto.renderPhoto(phC, lm.n);
+      cardC.appendChild(phC);
+      var wrapC = Quiz.h('div', 'q-options');
+      cityOptions.forEach(function (opt) {
+        var b = Quiz.h('button', 'opt-btn', opt);
+        b.type = 'button';
+        b.setAttribute('data-val', opt);
+        b.onclick = function () {
+          var ok = opt === lm.city;
+          b.className += ok ? ' chosen-right' : ' chosen-wrong';
+          Array.prototype.forEach.call(wrapC.children, function (btn) { btn.disabled = true; });
+          Quiz.feedback(container, ok, lm.n, flagByCountry(lm.c) + ' <b>' + lm.n + '</b> · ' + lm.city + ', ' + lm.c + '<br>' + lm.fact);
+          finish(ok);
+        };
+        wrapC.appendChild(b);
+      });
+      cardC.appendChild(wrapC);
+      container.appendChild(cardC);
+      return;
+    }
     if (parts[0] === 'lmc') {
       var others2 = shuffle(window.LANDMARKS.filter(function (o) { return o.n !== lm.n && o.c !== lm.c; })).slice(0, 3);
       var options2 = shuffle(others2.map(function (o) { return o.n; }).concat([lm.n]));
