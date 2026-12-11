@@ -1,6 +1,7 @@
 /* Модуль «Тесты»: развлекательные тесты личности.
-   «Какая страна тебе подходит» — 9 вопросов про образ жизни, 34 страны-результата.
-   «Ты как страна» — 8 вопросов про поведение, 18 характеров-стереотипов. */
+   «Какая страна тебе подходит» — 9 вопросов про образ жизни, 78 стран.
+   «Ты как страна» — 8 вопросов про поведение, 78 характеров.
+   Сходство считается как косинусная метрика между вектором ответов и профилем страны → процент. */
 (function () {
   'use strict';
 
@@ -17,27 +18,40 @@
   var started = false;
   var idx = 0;
   var scores = {};
-  var answers = [];
 
-  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
-
-  function resultsFor(m) { return m === 'life' ? window.PERSONA_COUNTRIES : window.PERSONA_BEH_RESULTS; }
+  function resultsFor(m) {
+    return window.PERSONA_COUNTRIES;
+  }
+  function profileOf(country, m) {
+    return m === 'life' ? country.p : country.t;
+  }
 
   function startQuiz() {
     started = true;
     idx = 0;
     scores = {};
-    answers = [];
+  }
+
+  function cosinePct(u, v) {
+    var dot = 0, nu = 0, nv = 0, k;
+    for (k in u) { nu += u[k] * u[k]; }
+    for (k in v) { nv += v[k] * v[k]; }
+    for (k in u) {
+      if (v[k]) dot += u[k] * v[k];
+    }
+    if (!nu || !nv || !dot) return 0;
+    return Math.round(100 * dot / (Math.sqrt(nu) * Math.sqrt(nv)));
   }
 
   function topResults(m) {
-    var list = resultsFor(m).slice();
-    list.sort(function (a, b) {
-      var sa = scores[a.i] || 0, sb = scores[b.i] || 0;
-      if (sb !== sa) return sb - sa;
-      return 0;
+    var ranked = resultsFor(m).map(function (c) {
+      return { c: c, pct: cosinePct(scores, profileOf(c, m)) };
     });
-    return list;
+    ranked.sort(function (a, b) {
+      if (b.pct !== a.pct) return b.pct - a.pct;
+      return a.c.c < b.c.c ? -1 : 1;
+    });
+    return ranked;
   }
 
   function renderQuestion(container) {
@@ -53,10 +67,11 @@
       var b = Quiz.h('button', 'opt-btn', opt[0]);
       b.type = 'button';
       b.onclick = function () {
-        opt[1].forEach(function (add) {
-          scores[add[0]] = (scores[add[0]] || 0) + add[1];
-        });
-        answers.push(opt[0]);
+        var dims = opt[1];
+        var k;
+        for (k in dims) {
+          scores[k] = (scores[k] || 0) + dims[k];
+        }
         App.addXP(3);
         idx += 1;
         if (idx >= qs.length) App.addXP(10);
@@ -69,15 +84,17 @@
   }
 
   function renderResult(container) {
-    var top = topResults(mode);
-    var first = top[0];
+    var ranked = topResults(mode);
+    var first = ranked[0];
     var card = Quiz.h('div', 'q-card');
     card.appendChild(Quiz.h('div', 'q-head', '<span class="q-tag">' + MODE[mode] + ' · твой результат</span>'));
-    card.appendChild(Quiz.h('div', 'world-photo-holder', FLAG(first.i, first.c)));
-    card.appendChild(Quiz.h('p', 'q-ask', first.c));
-    card.appendChild(Quiz.h('p', '', first.d));
+    card.appendChild(Quiz.h('div', 'world-photo-holder', FLAG(first.c.i, first.c.c)));
+    card.appendChild(Quiz.h('p', 'q-ask', first.c.c + ' · сходство ' + first.pct + '%'));
+    card.appendChild(Quiz.h('p', '', mode === 'life' ? first.c.d : first.c.b));
 
-    var others = top.slice(1, 3).map(function (r) { return r.c; });
+    var others = ranked.slice(1, 4).map(function (r) {
+      return r.c.c + ' — ' + r.pct + '%';
+    });
     if (others.length) {
       card.appendChild(Quiz.h('p', 'muted', 'Также тебе близки: ' + others.join(', ') + '.'));
     }
@@ -105,7 +122,7 @@
     var qs = window.PERSONA_QUESTIONS[mode];
     var card = Quiz.h('div', 'q-card');
     card.appendChild(Quiz.h('p', 'q-ask', MODE[mode] + ': ' + qs.length + ' вопросов, ' +
-      resultsFor(mode).length + ' вариантов результата.'));
+      resultsFor(mode).length + ' вариантов результата. В конце — процент сходства.'));
     var wrap = Quiz.h('div', 'q-options');
     var go = Quiz.h('button', 'opt-btn', 'Начать тест');
     go.type = 'button';
@@ -123,7 +140,7 @@
     intro.appendChild(Quiz.h('h1', '', 'Тесты: страна и характер'));
     intro.appendChild(Quiz.h('p', 'muted',
       'Развлекательные тесты: «Какая страна тебе подходит» — по образу жизни, климату, темпу и вкусам; ' +
-      '«Ты как страна» — по поведению и привычкам. Результат — с флагом и пояснением.'));
+      '«Ты как страна» — по поведению и привычкам. Результат — флаг, описание и процент сходства.'));
     container.appendChild(intro);
 
     var tabs = Quiz.h('div', 'q-options');
