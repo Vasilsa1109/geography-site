@@ -49,6 +49,9 @@
     if (m.module === 'world' && window.WorldView) {
       return window.WorldView.labelOf(m.qid);
     }
+    if (m.module === 'places' && window.PlacesView) {
+      return window.PlacesView.labelOf(m.qid);
+    }
     return m.qid;
   }
 
@@ -110,6 +113,15 @@
       var wx = window.WORLD.filter(function (o) { return o.c === parts[1]; })[0];
       if (wx) {
         return window.WorldView.renderReview(container, m.qid, function (ok) { finish(ok); });
+      }
+    }
+    if (m.module === 'places' && window.PlacesView && m.qid.indexOf('|') !== -1) {
+      var partsP = m.qid.split('|');
+      var known = partsP[0] === 'cap' ?
+        window.CAPITALS.filter(function (o) { return o.c === partsP[1]; })[0] :
+        window.LANDMARKS.filter(function (o) { return o.n === partsP[1]; })[0];
+      if (known) {
+        return window.PlacesView.renderReview(container, m.qid, function (ok) { finish(ok); });
       }
     }
     App.removeMistake(m.qid);
