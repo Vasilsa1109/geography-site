@@ -142,6 +142,7 @@ main {
 .q-timer.urgent { color: #c0392b; }
 
 .q-ask { font-size: 19px; margin: 6px 0 12px; }
+.beach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin: 10px 0; }
 .q-progress { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; margin: 8px 0 12px; }
 .q-progress-bar { height: 100%; background: var(--accent); border-radius: 4px; transition: width .25s ease; }
 
