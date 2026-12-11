@@ -404,6 +404,27 @@ main {
 
 .hard-progress { font-size: 13.5px; margin-bottom: 10px; }
 
+/* ---------- Задачи и формулы ---------- */
+.answer-row { display: flex; align-items: center; gap: 8px; margin: 10px 0; }
+.answer-row .text-input { flex: 0 1 180px; }
+.answer-unit { font-weight: bold; color: var(--muted); }
+.opt-formula { font-family: "Courier New", monospace; font-size: 14px; }
+.build-slot {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  margin: 10px 0;
+}
+.ref-formula {
+  font-family: "Courier New", monospace;
+  font-size: 14.5px;
+  padding: 8px 12px;
+  background: var(--accent-soft);
+  border-radius: 6px;
+  display: inline-block;
+}
+
 /* ---------- Теория ---------- */
 .theory-search {
   width: 100%;

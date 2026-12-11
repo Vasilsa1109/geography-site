@@ -41,6 +41,11 @@
       var item = window.DB_OBSCURA.filter(function (x) { return x.id === m.qid; })[0];
       return item ? item.q : m.qid;
     }
+    if (m.module === 'calc') {
+      var fid = m.qid.split(':').pop();
+      var fx = window.FORMULAS_BY_ID[fid];
+      return fx ? fx.name : m.qid;
+    }
     return m.qid;
   }
 
@@ -90,6 +95,12 @@
     if (m.module === 'hard') {
       var item = window.DB_OBSCURA.filter(function (x) { return x.id === m.qid; })[0];
       if (item) return window.ObscuraView.renderQuestion(container, item, function (ok) { finish(ok); }, { review: true });
+    }
+    if (m.module === 'calc' && window.CalcView && m.qid.indexOf(':') === -1) {
+      var fid = m.qid;
+      if (window.FORMULAS_BY_ID[fid]) {
+        return window.CalcView.renderReview(container, fid, function (ok) { finish(ok); });
+      }
     }
     App.removeMistake(m.qid);
     onDone();
