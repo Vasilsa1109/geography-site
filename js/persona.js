@@ -63,6 +63,8 @@
     var card = Quiz.h('div', 'q-card');
     card.appendChild(Quiz.h('div', 'q-head',
       '<span class="q-tag">' + MODE[mode] + ' · вопрос ' + (idx + 1) + ' из ' + qs.length + '</span>'));
+    card.appendChild(Quiz.h('div', 'q-progress',
+      '<div class="q-progress-bar" style="width:' + Math.round(100 * idx / qs.length) + '%"></div>'));
     card.appendChild(Quiz.h('p', 'q-ask', q[0]));
 
     if (isMulti) card.appendChild(Quiz.h('p', 'q-hint', 'Можно выбрать несколько вариантов сразу.'));
@@ -119,6 +121,27 @@
     container.appendChild(card);
   }
 
+  function copyText(text, btn) {
+    var restore = function () {
+      btn.innerHTML = 'Скопировано!';
+      setTimeout(function () { btn.innerHTML = 'Скопировать результат'; }, 2000);
+    };
+    var fallback = function () {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) { /* нет доступа к буферу */ }
+      document.body.removeChild(ta);
+    };
+    if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(restore, function () { fallback(); restore(); });
+    } else {
+      fallback();
+      restore();
+    }
+  }
+
   function renderResult(container) {
     var ranked = topResults(mode);
     var first = ranked[0];
@@ -138,6 +161,15 @@
       'Это развлекательный тест: страны большие, а люди разные — но направление подсказать может.'));
 
     var wrap = Quiz.h('div', 'q-options');
+    var share = Quiz.h('button', 'opt-btn', 'Скопировать результат');
+    share.type = 'button';
+    share.onclick = function () {
+      var others = ranked.slice(1, 4).map(function (r) { return r.c.c + ' (' + r.pct + '%)'; }).join(', ');
+      copyText('Моя страна по тесту «' + MODE[mode] + '»: ' + first.c.c +
+        ' — сходство ' + first.pct + '%. Также близки: ' + others + '.' +
+        (typeof location !== 'undefined' && location.href ? ' Проверь себя: ' + location.href : ''), share);
+    };
+    wrap.appendChild(share);
     var again = Quiz.h('button', 'opt-btn', 'Пройти ещё раз');
     again.type = 'button';
     again.onclick = function () { startQuiz(); render(container); };

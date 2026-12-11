@@ -142,6 +142,8 @@ main {
 .q-timer.urgent { color: #c0392b; }
 
 .q-ask { font-size: 19px; margin: 6px 0 12px; }
+.q-progress { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; margin: 8px 0 12px; }
+.q-progress-bar { height: 100%; background: var(--accent); border-radius: 4px; transition: width .25s ease; }
 
 .q-hint { color: var(--muted); margin: 4px 0 10px; }
 .muted { color: var(--muted); }
