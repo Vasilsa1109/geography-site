@@ -22,6 +22,49 @@
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
   function shuffle(a) { return Quiz.shuffle(a); }
 
+  /* Настоящие флаги-картинки: эмодзи-флаги не работают в Windows-браузерах. */
+  function flagImg(x, size) {
+    return '<img class="flag-img" src="https://flagcdn.com/' + (size || 'w80') + '/' + x.i + '.png" alt="' + x.c + '">';
+  }
+
+  /* Фото блюд/танцев/одежды: обложка статьи Википедии, кэш в localStorage. */
+  var imgCache = {};
+  try { imgCache = JSON.parse(localStorage.getItem('worldImgCache') || '{}'); } catch (e) { imgCache = {}; }
+  function saveCache() {
+    try { localStorage.setItem('worldImgCache', JSON.stringify(imgCache)); } catch (e) { /* приватный режим */ }
+  }
+  function wikiTitle(v) {
+    return v.replace(/\s*\([^)]*\)/g, '').replace(/[«»"]/g, '').trim();
+  }
+  function fetchThumb(title) {
+    var url = 'https://ru.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title) +
+      '?redirect=true';
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error('404');
+      return r.json();
+    }).then(function (j) {
+      return (j.thumbnail && j.thumbnail.source) || null;
+    });
+  }
+  function renderPhoto(holder, title) {
+    var key = 'w:' + title;
+    if (imgCache[key] === null) return;
+    if (imgCache[key]) { insert(holder, imgCache[key]); return; }
+    if (typeof fetch !== 'function') return;
+    fetchThumb(title).then(function (srcUrl) {
+      imgCache[key] = srcUrl; saveCache();
+      if (srcUrl && holder.isConnected) insert(holder, srcUrl);
+    }).catch(function () { imgCache[key] = null; saveCache(); });
+    function insert(h, srcUrl) {
+      var img = document.createElement('img');
+      img.className = 'world-photo';
+      img.src = srcUrl;
+      img.alt = title;
+      img.loading = 'lazy';
+      h.appendChild(img);
+    }
+  }
+
   /* Лояльная проверка текстового ответа: регистр, ё/е, знаки, псевдонимы. */
   function norm(s) {
     return (s || '').toLowerCase()
@@ -55,35 +98,46 @@
     var rev = Math.random() < 0.4 && attr.id !== 'flag';
     var qid = attr.id + '|' + x.c;
     var correctVal = rev ? x.c : val(x, attr.id);
+    var flagMode = attr.id === 'flag' && !rev;
 
     var distractors = shuffle(items.filter(function (o) {
       return o !== x && (rev ? true : val(o, attr.id) !== val(x, attr.id));
     })).slice(0, 3);
-    var options = shuffle(distractors.map(function (o) { return rev ? o.c : val(o, attr.id); }).concat([correctVal]));
+    var options = shuffle(distractors.map(function (o) {
+      return flagMode ? o : (rev ? o.c : val(o, attr.id));
+    }).concat([flagMode ? x : correctVal]));
 
     var card = Quiz.h('div', 'q-card');
     card.appendChild(Quiz.h('div', 'q-head', '<span class="q-tag">Культура · ' + attr.label + '</span>'));
+    var photoHolder = Quiz.h('div', 'world-photo-holder');
     if (rev) {
       card.appendChild(Quiz.h('p', 'q-ask', attr.askRev + ' «' + val(x, attr.id) + '»?'));
+      renderPhoto(photoHolder, wikiTitle(val(x, attr.id)));
+      card.appendChild(photoHolder);
     } else {
-      var head = x.c + (attr.id === 'flag' ? '' : ' ' + x.f);
-      card.appendChild(Quiz.h('p', 'q-ask', attr.ask + (attr.id === 'flag' ? ' — какая страна?' : ' — какая у страны «' + head + '»?')));
+      var head = x.c + (flagMode ? '' : ' ' + flagImg(x, 'w40'));
+      card.appendChild(Quiz.h('p', 'q-ask', flagMode ? 'Флаг — какая страна?' :
+        attr.ask + ' — какая у страны «' + head + '»?'));
     }
 
-    var wrap = Quiz.h('div', 'q-options');
+    var wrap = Quiz.h('div', 'q-options' + (flagMode ? ' q-options-flags' : ''));
     options.forEach(function (opt) {
-      var b = Quiz.h('button', 'opt-btn', opt);
+      var isObj = flagMode;
+      var label = isObj ? flagImg(opt, 'w80') : String(opt);
+      var optVal = isObj ? val(opt, 'flag') : opt;
+      var b = Quiz.h('button', 'opt-btn' + (isObj ? ' opt-flag' : ''), label);
       b.type = 'button';
+      b.setAttribute('data-val', optVal);
       b.onclick = function () {
-        var ok = opt === correctVal;
+        var ok = optVal === correctVal;
         b.className += ok ? ' chosen-right' : ' chosen-wrong';
         if (!ok) {
           Array.prototype.forEach.call(wrap.children, function (btn) {
-            if (btn.textContent === correctVal) btn.className += ' chosen-right';
+            if (btn.getAttribute('data-val') === correctVal) btn.className += ' chosen-right';
           });
         }
         Quiz.feedback(container, ok, correctVal,
-          x.c + ' ' + x.f + ' — ' + attr.label.toLowerCase() + ': <b>' + val(x, attr.id) + '</b>');
+          flagImg(x, 'w40') + ' ' + x.c + ' — ' + attr.label.toLowerCase() + ': <b>' + val(x, attr.id) + '</b>');
         Array.prototype.forEach.call(wrap.children, function (btn) { btn.disabled = true; });
         App.registerAnswer('world', qid, ok, 'Культура', attr.label, 10);
         Quiz.nextBtn(container, 'Следующий вопрос', function () { done(); });
@@ -105,9 +159,14 @@
 
     var card = Quiz.h('div', 'q-card');
     card.appendChild(Quiz.h('div', 'q-head', '<span class="q-tag">Культура · ' + attr.label + ' · ввод</span>'));
-    card.appendChild(Quiz.h('p', 'q-ask', rev ?
-      attr.askRev + ' «' + val(x, attr.id) + '»?' :
-      attr.ask + ' страны ' + x.f + ' <b>' + x.c + '</b> — впишите ответ.'));
+    var photoHolder = Quiz.h('div', 'world-photo-holder');
+    if (rev) {
+      card.appendChild(Quiz.h('p', 'q-ask', attr.askRev + ' «' + val(x, attr.id) + '»?'));
+      renderPhoto(photoHolder, wikiTitle(val(x, attr.id)));
+      card.appendChild(photoHolder);
+    } else {
+      card.appendChild(Quiz.h('p', 'q-ask', attr.ask + ' страны ' + flagImg(x, 'w80') + ' <b>' + x.c + '</b> — впишите ответ.'));
+    }
     var input = document.createElement('input');
     input.className = 'text-input';
     input.type = 'text';
@@ -119,7 +178,7 @@
     check.onclick = function () {
       var ok = isRight(input.value, x, rev ? 'c' : attr.id);
       Quiz.feedback(container, ok, answer,
-        x.c + ' ' + x.f + ' — ' + attr.label.toLowerCase() + ': <b>' + val(x, attr.id) + '</b>' + extra);
+        flagImg(x, 'w40') + ' ' + x.c + ' — ' + attr.label.toLowerCase() + ': <b>' + val(x, attr.id) + '</b>' + extra);
       input.disabled = true;
       App.registerAnswer('world', qid, ok, 'Культура', attr.label, 12);
       Quiz.nextBtn(container, 'Следующий вопрос', function () { done(); });
@@ -151,7 +210,7 @@
       });
       rows.forEach(function (x) {
         var row = Quiz.h('div', 'deck-row world-row');
-        row.innerHTML = '<span>' + x.f + ' <b>' + x.c + '</b></span><span class="muted">' +
+        row.innerHTML = flagImg(x, 'w40') + ' <b>' + x.c + '</b><span class="muted">' +
           [x.d ? 'Блюдо: ' + x.d : null, x.t ? 'Танец: ' + x.t : null,
            x.w ? 'Одежда: ' + x.w : null, x.cur ? 'Валюта: ' + x.cur : null]
             .filter(Boolean).join(' · ') + '</span>';
@@ -254,17 +313,23 @@
 
     var card = Quiz.h('div', 'q-card');
     card.appendChild(Quiz.h('div', 'q-head', '<span class="q-tag">Повтор · ' + attr.label + '</span>'));
-    card.appendChild(Quiz.h('p', 'q-ask', attr.ask + ' — какая у страны «' + x.c + ' ' + x.f + '»?'));
+    card.appendChild(Quiz.h('p', 'q-ask', flagImg(x, 'w40') + ' ' + attr.ask + ' — какая у страны «' + x.c + '»?'));
     var wrap = Quiz.h('div', 'q-options');
     options.forEach(function (opt) {
       var b = Quiz.h('button', 'opt-btn', opt);
       b.type = 'button';
+      b.setAttribute('data-val', opt);
       b.onclick = function () {
         var ok = opt === val(x, attr.id);
         b.className += ok ? ' chosen-right' : ' chosen-wrong';
+        if (!ok) {
+          Array.prototype.forEach.call(wrap.children, function (btn) {
+            if (btn.getAttribute('data-val') === val(x, attr.id)) btn.className += ' chosen-right';
+          });
+        }
         Array.prototype.forEach.call(wrap.children, function (btn) { btn.disabled = true; });
         Quiz.feedback(container, ok, val(x, attr.id),
-          x.c + ' ' + x.f + ' — ' + attr.label.toLowerCase() + ': <b>' + val(x, attr.id) + '</b>');
+          flagImg(x, 'w40') + ' ' + x.c + ' — ' + attr.label.toLowerCase() + ': <b>' + val(x, attr.id) + '</b>');
         finish(ok);
       };
       wrap.appendChild(b);
