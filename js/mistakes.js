@@ -52,6 +52,9 @@
     if (m.module === 'places' && window.PlacesView) {
       return window.PlacesView.labelOf(m.qid);
     }
+    if (m.module === 'climate' && window.ClimatView) {
+      return window.ClimatView.labelOf(m.qid);
+    }
     return m.qid;
   }
 
@@ -122,6 +125,12 @@
         window.LANDMARKS.filter(function (o) { return o.n === partsP[1]; })[0];
       if (known) {
         return window.PlacesView.renderReview(container, m.qid, function (ok) { finish(ok); });
+      }
+    }
+    if (m.module === 'climate' && window.ClimatView && m.qid.indexOf('|') !== -1) {
+      var partsC = m.qid.split('|');
+      if (window.CLIMATE_BY_ID[partsC[1]]) {
+        return window.ClimatView.renderReview(container, m.qid, function (ok) { finish(ok); });
       }
     }
     App.removeMistake(m.qid);
