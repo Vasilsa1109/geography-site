@@ -46,9 +46,6 @@
       var fx = window.FORMULAS_BY_ID[fid];
       return fx ? fx.name : m.qid;
     }
-    if (m.module === 'world' && window.WorldView) {
-      return window.WorldView.labelOf(m.qid);
-    }
     return m.qid;
   }
 
@@ -103,13 +100,6 @@
       var fid = m.qid;
       if (window.FORMULAS_BY_ID[fid]) {
         return window.CalcView.renderReview(container, fid, function (ok) { finish(ok); });
-      }
-    }
-    if (m.module === 'world' && window.WorldView && m.qid.indexOf('|') !== -1) {
-      var parts = m.qid.split('|');
-      var wx = window.WORLD.filter(function (o) { return o.c === parts[1]; })[0];
-      if (wx) {
-        return window.WorldView.renderReview(container, m.qid, function (ok) { finish(ok); });
       }
     }
     App.removeMistake(m.qid);
