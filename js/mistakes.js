@@ -55,6 +55,9 @@
     if (m.module === 'climate' && window.ClimatView) {
       return window.ClimatView.labelOf(m.qid);
     }
+    if (m.module === 'astro' && window.AstroView) {
+      return window.AstroView.labelOf(m.qid);
+    }
     return m.qid;
   }
 
@@ -132,6 +135,9 @@
       if (window.CLIMATE_BY_ID[partsC[1]]) {
         return window.ClimatView.renderReview(container, m.qid, function (ok) { finish(ok); });
       }
+    }
+    if (m.module === 'astro' && window.AstroView && window.ASTRO_KINDS && window.ASTRO_KINDS[m.qid]) {
+      return window.AstroView.renderReview(container, m.qid, function (ok) { finish(ok); });
     }
     App.removeMistake(m.qid);
     onDone();
