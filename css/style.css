@@ -526,3 +526,45 @@ button, .nav-btn, .chip, .chip-btn { touch-action: manipulation; }
   .q-ask { font-size: 16px; }
   .legend { gap: 6px 12px; }
 }
+
+/* Раздел «Культура»: флаги-картинки и фото из Википедии */
+.flag-img {
+  height: 0.95em;
+  vertical-align: -0.12em;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--line);
+  margin: 0 2px;
+}
+.world-row .flag-img { height: 20px; vertical-align: -5px; }
+.world-photo-holder { margin: 10px 0 4px; }
+.world-photo {
+  display: block;
+  max-width: 340px;
+  max-height: 220px;
+  width: 100%;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+}
+.q-options-flags { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.opt-flag { padding: 8px; display: flex; align-items: center; justify-content: center; }
+.opt-flag .flag-img { height: 46px; vertical-align: 0; border-radius: 5px; }
+.opt-flag.chosen-right, .opt-flag.chosen-wrong { opacity: 0.95; }
+@media (max-width: 520px) {
+  .opt-flag .flag-img { height: 36px; }
+  .world-photo { max-width: 100%; }
+}
+
+/* Раздел «Города и места» */
+.places-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.place-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.place-card .world-photo-holder { margin: 4px 0; }
+.place-card .world-photo { max-width: 100%; max-height: 130px; }
+.place-fact { font-size: 13px; color: var(--muted, #666); }
