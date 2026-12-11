@@ -568,3 +568,15 @@ button, .nav-btn, .chip, .chip-btn { touch-action: manipulation; }
 .place-card .world-photo-holder { margin: 4px 0; }
 .place-card .world-photo { max-width: 100%; max-height: 130px; }
 .place-fact { font-size: 13px; color: var(--muted, #666); }
+
+/* Раздел «Климатограммы» */
+.clim-holder { margin: 10px 0 4px; }
+.clim-svg { width: 100%; max-width: 680px; height: auto; display: block; }
+.clim-t { font-size: 11px; fill: #7a8794; font-family: inherit; }
+.clim-prec { fill: #4a90c2; }
+
+/* Раздел «Астрономия» */
+.astro-svg { width: 100%; max-width: 560px; height: auto; display: block; margin: 8px 0; }
+.astro-t { font-size: 12px; fill: #5a6672; font-family: inherit; }
+.astro-prec { fill: #7a8794; }
+.astro-ok { fill: #2a7a4b; font-weight: bold; }

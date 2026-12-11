@@ -52,6 +52,15 @@
     if (m.module === 'places' && window.PlacesView) {
       return window.PlacesView.labelOf(m.qid);
     }
+    if (m.module === 'climate' && window.ClimatView) {
+      return window.ClimatView.labelOf(m.qid);
+    }
+    if (m.module === 'astro' && window.AstroView) {
+      return window.AstroView.labelOf(m.qid);
+    }
+    if (m.module === 'records' && window.RecordsView) {
+      return window.RecordsView.labelOf(m.qid);
+    }
     return m.qid;
   }
 
@@ -123,6 +132,19 @@
       if (known) {
         return window.PlacesView.renderReview(container, m.qid, function (ok) { finish(ok); });
       }
+    }
+    if (m.module === 'climate' && window.ClimatView && m.qid.indexOf('|') !== -1) {
+      var partsC = m.qid.split('|');
+      if (window.CLIMATE_BY_ID[partsC[1]]) {
+        return window.ClimatView.renderReview(container, m.qid, function (ok) { finish(ok); });
+      }
+    }
+    if (m.module === 'astro' && window.AstroView && window.ASTRO_KINDS && window.ASTRO_KINDS[m.qid]) {
+      return window.AstroView.renderReview(container, m.qid, function (ok) { finish(ok); });
+    }
+    if (m.module === 'records' && window.RecordsView && m.qid.indexOf('rec|') === 0 &&
+        window.RECORDS_BY_ID[m.qid.slice(4)]) {
+      return window.RecordsView.renderReview(container, m.qid, function (ok) { finish(ok); });
     }
     App.removeMistake(m.qid);
     onDone();
