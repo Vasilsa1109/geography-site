@@ -46,16 +46,22 @@
       return (j.thumbnail && j.thumbnail.source) || null;
     });
   }
+  function validSrc(u) {
+    return typeof u === 'string' && /^https:\/\//.test(u) && u.length < 1000;
+  }
   function renderPhoto(holder, title) {
     var key = 'w:' + title;
     if (imgCache[key] === null) return;
-    if (imgCache[key]) { insert(holder, imgCache[key]); return; }
+    var cached = imgCache[key];
+    if (cached && !validSrc(cached)) { delete imgCache[key]; saveCache(); cached = null; }
+    if (cached) { insert(holder, cached); return; }
     if (typeof fetch !== 'function') return;
     fetchThumb(title).then(function (srcUrl) {
       imgCache[key] = srcUrl; saveCache();
       if (srcUrl && holder.isConnected) insert(holder, srcUrl);
     }).catch(function () { imgCache[key] = null; saveCache(); });
     function insert(h, srcUrl) {
+      if (!validSrc(srcUrl)) return;
       var img = document.createElement('img');
       img.className = 'world-photo';
       img.src = srcUrl;
