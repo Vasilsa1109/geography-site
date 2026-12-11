@@ -339,5 +339,6 @@
   }
 
   window.WorldView = { render: render, renderReview: renderReview, labelOf: labelOf };
+  window.WorldPhoto = { renderPhoto: renderPhoto, wikiTitle: wikiTitle, flagImg: flagImg };
   App.registerView('culture', { render: render });
 })();

@@ -554,3 +554,17 @@ button, .nav-btn, .chip, .chip-btn { touch-action: manipulation; }
   .opt-flag .flag-img { height: 36px; }
   .world-photo { max-width: 100%; }
 }
+
+/* Раздел «Города и места» */
+.places-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.place-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.place-card .world-photo-holder { margin: 4px 0; }
+.place-card .world-photo { max-width: 100%; max-height: 130px; }
+.place-fact { font-size: 13px; color: var(--muted, #666); }
