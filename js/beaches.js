@@ -1,11 +1,17 @@
-/* Модуль «Пляжи и курорты»: популярные пляжи и курорты мира.
-   «Угадай на карте»: фото и название → укажи место на карте, очки за точность.
-   «Список»: справочник с фото, страной и фактом. Фото — из Википедии. */
+/* Модуль «Пляжи и курорты»: популярные пляжи и курорты мира — морские, горные (лыжные)
+   и термальные (SPA). «Угадай на карте»: фото и название → укажи место на карте, очки за точность.
+   «Список»: справочник с фото, страной, типом и фактом. Фото — из Википедии. */
 (function () {
   'use strict';
 
   var DB = function () { return window.BEACHES || []; };
   var TAB = { map: 'Угадай на карте', list: 'Список' };
+  var TYPES = [
+    { key: 'all', label: 'Все' },
+    { key: 'beach', label: 'Пляжи' },
+    { key: 'горный', label: 'Горные и лыжные' },
+    { key: 'термальный', label: 'Термальные и SPA' }
+  ];
 
   var mode = 'map';
   var current = null;
@@ -13,6 +19,13 @@
   var hits = 0;
   var listShown = 12;
   var listQuery = '';
+  var listType = 'all';
+
+  function matchesType(b) {
+    if (listType === 'all') return true;
+    if (listType === 'beach') return !b.t;
+    return b.t === listType;
+  }
 
   function norm(s) {
     return (s || '').toLowerCase()
@@ -40,7 +53,7 @@
     if (km <= 150) return 'Точное попадание!';
     if (km <= 600) return 'Очень близко!';
     if (km <= 1500) return 'Правильный регион!';
-    return 'Мимо, но море где-то рядом…';
+    return 'Мимо, но курорт где-то рядом…';
   }
 
   function photoInto(holder, name) {
@@ -107,7 +120,7 @@
     var ph = Quiz.h('div', 'world-photo-holder');
     c.appendChild(ph);
     photoInto(ph, b.n);
-    c.appendChild(Quiz.h('p', 'q-ask', b.n + ' · ' + b.c));
+    c.appendChild(Quiz.h('p', 'q-ask', b.n + ' · ' + b.c + (b.t ? ' · ' + b.t : '')));
     c.appendChild(Quiz.h('p', '', b.d));
     return c;
   }
@@ -116,6 +129,20 @@
     var card = Quiz.h('div', 'q-card');
     card.appendChild(Quiz.h('div', 'q-head',
       '<span class="q-tag">Пляжи и курорты · справочник · ' + DB().length + ' мест</span>'));
+
+    var chips = Quiz.h('div', 'q-options');
+    TYPES.forEach(function (tp) {
+      var btn = Quiz.h('button', 'chip-btn' + (listType === tp.key ? ' active' : ''), tp.label);
+      btn.type = 'button';
+      btn.onclick = function () {
+        listType = tp.key;
+        listShown = 12;
+        render(container);
+      };
+      chips.appendChild(btn);
+    });
+    card.appendChild(chips);
+
     var input = document.createElement('input');
     input.className = 'text-input';
     input.placeholder = 'Поиск: пляж или страна…';
@@ -134,6 +161,7 @@
     function filtered() {
       var q = norm(listQuery);
       return DB().filter(function (b) {
+        if (!matchesType(b)) return false;
         return !q || norm(b.n).indexOf(q) !== -1 || norm(b.c).indexOf(q) !== -1;
       });
     }
@@ -155,7 +183,7 @@
     var intro = Quiz.h('div', 'q-card intro');
     intro.appendChild(Quiz.h('h1', '', 'Пляжи и курорты'));
     intro.appendChild(Quiz.h('p', 'muted',
-      'Популярные пляжи и курорты мира: угадывай, где они находятся, по фото и названию — или листай справочник с фактами. Всего ' + DB().length + ' мест.'));
+      'Популярные пляжи, горные лыжные и термальные курорты мира: угадывай, где они находятся, по фото и названию — или листай справочник с фактами. Всего ' + DB().length + ' мест.'));
     container.appendChild(intro);
 
     var tabs = Quiz.h('div', 'q-options');
