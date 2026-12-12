@@ -305,6 +305,10 @@ main {
   cursor: pointer;
 }
 .pair-btn:hover { border-color: var(--accent); }
+.pair-btn.selected, .pair-btn.chosen-right { border-color: var(--accent); background: var(--accent-soft); }
+.pair-btn.chosen-wrong { border-color: #c0392b; background: #f7e2de; }
+.topo-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+.topo-col { display: flex; flex-direction: column; gap: 6px; }
 
 .diff-table {
   border: 1px solid var(--line);
