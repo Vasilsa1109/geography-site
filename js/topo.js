@@ -39,7 +39,7 @@
 
   /* ---------- Угадай ---------- */
   function runQuiz(container) {
-    var t = pick(DB());
+    var t = Quiz.pickFresh('topo-quiz', DB(), function (o) { return o.n; });
     var rev = Math.random() < 0.4;
     var sameK = DB().filter(function (o) { return o.k === t.k; });
     var pool = sameK.length >= 4 ? sameK : DB();

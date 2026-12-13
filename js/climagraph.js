@@ -63,7 +63,7 @@
     var annual = prec.reduce(function (a, b) { return a + b; }, 0);
     var tMax = Math.max.apply(null, temps), tMin = Math.min.apply(null, temps);
     var lat = rnd(t.lat[0], t.lat[1], 1);
-    var st = pick(t.stations);
+    var st = Quiz.pickFresh('clima-st-' + t.id, t.stations, function (s) { return s[0]; });
     return {
       type: t, hemi: hemi, temps: temps, prec: prec,
       annual: annual, amp: tMax - tMin,

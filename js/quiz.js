@@ -14,6 +14,36 @@
     pickN: function (arr, n) { return this.shuffle(arr).slice(0, n); },
     pick: function (arr) { return arr[Math.floor(Math.random() * arr.length)]; },
 
+    /* Колода без повторов: pickFresh(ключ, пул, idOf?, avoidId?).
+       Пока в пуле остались невыпавшие элементы — возвращает только их;
+       после полного прохода колода тасуется заново. Колоды хранятся в localStorage,
+       поэтому вопросы не повторяются и между визитами. */
+    deckKey: 'geoTrainer.decks.v1',
+    _decks: null,
+    pickFresh: function (key, arr, idOf, avoidId) {
+      if (!arr || !arr.length) return null;
+      idOf = idOf || function (x) { return x.id !== undefined ? x.id : x.n; };
+      if (this._decks === null) {
+        try { this._decks = JSON.parse(localStorage.getItem(this.deckKey)) || {}; }
+        catch (e) { this._decks = {}; }
+      }
+      var self = this;
+      function id(x) { return String(idOf(x)); }
+      var seen = (this._decks[key] || []).slice();
+      var fresh = arr.filter(function (x) { return seen.indexOf(id(x)) === -1; });
+      if (!fresh.length) { seen = []; fresh = arr.slice(); }
+      if (avoidId !== undefined && fresh.length > 1) {
+        var alt = fresh.filter(function (x) { return id(x) !== String(avoidId); });
+        if (alt.length) fresh = alt;
+      }
+      var chosen = fresh[Math.floor(Math.random() * fresh.length)];
+      seen.push(id(chosen));
+      if (seen.length > arr.length) seen = seen.slice(-arr.length);
+      this._decks[key] = seen;
+      try { localStorage.setItem(this.deckKey, JSON.stringify(this._decks)); } catch (e) {}
+      return chosen;
+    },
+
     h: function (tag, cls, html) {
       var e = document.createElement(tag);
       if (cls) e.className = cls;

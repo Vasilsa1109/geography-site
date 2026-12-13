@@ -36,10 +36,7 @@
   }
 
   function pickBeach() {
-    var db = DB();
-    var b;
-    do { b = db[Math.floor(Math.random() * db.length)]; } while (db.length > 1 && current && b === current);
-    return b;
+    return Quiz.pickFresh('beaches-map', DB(), function (b) { return b.n; }, current && current.n);
   }
 
   function pointsFor(km) {

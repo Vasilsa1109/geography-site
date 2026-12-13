@@ -100,7 +100,7 @@
   /* ---------- Квиз с вариантами ---------- */
   function runChoice(container, attr, done) {
     var items = pool(attr.id);
-    var x = pick(items);
+    var x = Quiz.pickFresh('culture-' + attr.id + '-choice', items, function (o) { return o.c; });
     var rev = Math.random() < 0.4 && attr.id !== 'flag';
     var qid = attr.id + '|' + x.c;
     var correctVal = rev ? x.c : val(x, attr.id);
@@ -157,7 +157,7 @@
   /* ---------- Квиз с вводом ответа ---------- */
   function runInput(container, attr, done) {
     var items = pool(attr.id);
-    var x = pick(items);
+    var x = Quiz.pickFresh('culture-' + attr.id + '-input', items, function (o) { return o.c; });
     var rev = Math.random() < 0.45;
     var qid = attr.id + '|' + x.c;
     var answer = rev ? x.c : val(x, attr.id);
