@@ -4,6 +4,7 @@
   'use strict';
 
   var MODE = { quiz: 'Квиз', input: 'Ввод', ref: 'Справочник' };
+  var lastRec = null;
 
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
   function shuffle(a) { return Quiz.shuffle(a); }
@@ -34,6 +35,7 @@
 
   /* ---------- Один вопрос (варианты) ---------- */
   function runOne(container, rec, done, review) {
+    lastRec = rec;
     var qid = 'rec|' + rec.id;
     var others = shuffle(window.RECORDS.filter(function (o) {
       return o.id !== rec.id && o.cat === rec.cat;
@@ -77,7 +79,8 @@
 
   /* ---------- Ввод ответа ---------- */
   function runInput(container, done) {
-    var rec = pick(window.RECORDS);
+    var rec = Quiz.pickFresh('records-input', window.RECORDS, function (o) { return o.id; },
+      lastRec && lastRec.id);
     var qid = 'rec|' + rec.id;
 
     var card = Quiz.h('div', 'q-card');
@@ -189,7 +192,10 @@
 
     function next() {
       Quiz.clear(holder);
-      if (mode === 'quiz') runOne(holder, pick(window.RECORDS), next, false);
+      if (mode === 'quiz') {
+        runOne(holder, Quiz.pickFresh('records-quiz', window.RECORDS, function (o) { return o.id; },
+          lastRec && lastRec.id), next, false);
+      }
       else runInput(holder, next);
     }
     next();

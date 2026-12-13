@@ -13,6 +13,8 @@
   function DB() { return window.NATURE || []; }
   function geoDB() { return DB().filter(function (o) { return typeof o.lat === 'number'; }); }
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  function byN(o) { return o.n; }
+  function nextGeo(avoid) { return Quiz.pickFresh('nature-map', geoDB(), byN, avoid); }
 
   function emojiFor(o) {
     var map = { 'горы и вулканы': '⛰', 'каньоны и пустыни': '🏜', 'реки, озёра и водопады': '💧',
@@ -64,7 +66,7 @@
       b.type = 'button';
       b.onclick = function () {
         mode = m;
-        if (m === 'map') current = pick(geoDB());
+        if (m === 'map') current = nextGeo(current && current.n);
         render(container);
       };
       tabs.appendChild(b);
@@ -72,7 +74,7 @@
     container.appendChild(tabs);
 
     if (!DB().length) return;
-    if (mode === 'map') { if (!current) current = pick(geoDB()); runMap(container); }
+    if (mode === 'map') { if (!current) current = nextGeo(); runMap(container); }
     else if (mode === 'photo') runPhoto(container);
     else runRef(container);
   }
@@ -125,7 +127,7 @@
       var next = Quiz.h('button', 'opt-btn', 'Следующий объект →');
       next.type = 'button';
       next.onclick = function () {
-        current = pick(geoDB());
+        current = nextGeo(o.n);
         render(container);
       };
       wrap.appendChild(next);
@@ -137,7 +139,7 @@
   function runPhoto(container) {
     var pool = DB().filter(function (o) { return o.img && window.IMG && window.IMG[o.img]; });
     if (!pool.length) return;
-    var o = pick(pool);
+    var o = Quiz.pickFresh('nature-photo', pool, byN);
     var others = [];
     var guard = 0;
     while (others.length < 3 && guard++ < 100) {

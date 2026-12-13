@@ -37,7 +37,7 @@
 
   /* ---------- Столицы: варианты ---------- */
   function runCapChoice(container, done) {
-    var cap = pick(window.CAPITALS);
+    var cap = Quiz.pickFresh('places-cap', window.CAPITALS, function (o) { return o.c; });
     var rev = Math.random() < 0.4;
     var qid = 'cap|' + cap.c;
     var others = shuffle(window.CAPITALS.filter(function (o) { return o.c !== cap.c; })).slice(0, 3);
