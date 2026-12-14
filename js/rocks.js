@@ -1,9 +1,9 @@
 /* Модуль «Породы и время»: минералы и горные породы, геохронологическая шкала,
-   история городов и стран. Три вкладки, вопросы не повторяются (Quiz.pickFresh). */
+   история городов и стран. Четыре вкладки, вопросы не повторяются (Quiz.pickFresh). */
 (function () {
   'use strict';
 
-  var TAB = { rocks: 'Породы и минералы', geotime: 'Геохронология', cities: 'Города и судьбы' };
+  var TAB = { rocks: 'Породы и минералы', geotime: 'Геохронология', cities: 'Города и судьбы', pics: 'Фото пород' };
   var mode = 'rocks';
   var stats = { answered: 0, right: 0 };
 
@@ -19,8 +19,9 @@
     intro.appendChild(Quiz.h('h1', '', 'Породы и время'));
     intro.appendChild(Quiz.h('p', 'muted',
       'Минералы и горные породы (шкала Мооса, руды, метаморфизм), геохронологическая шкала ' +
-      '(от архея до четвертичного периода) и история городов: когда возник, когда пик, ' +
-      'почему богат или беден. Всего ' + db.rocks.length + ' + ' + db.geotime.length + ' + ' + db.cities.length + ' заданий.'));
+      '(от архея до четвертичного периода), история городов: когда возник, когда пик, ' +
+      'почему богат или беден, плюс фото-режим «узнай породу вживую». Всего ' +
+      db.rocks.length + ' + ' + db.geotime.length + ' + ' + db.cities.length + ' заданий и ' + PICPOOL().length + ' фото.'));
     if (stats.answered) {
       intro.appendChild(Quiz.h('p', 'muted', 'В этой сессии: ' + stats.right + ' из ' + stats.answered + ' правильных.'));
     }
@@ -35,8 +36,37 @@
     });
     container.appendChild(tabs);
 
-    if (!db[mode].length) return;
-    runQuestion(container, db[mode]);
+    if (!db[mode].length && mode !== 'pics') return;
+    if (mode === 'pics') runPhoto(container);
+    else runQuestion(container, db[mode]);
+  }
+
+  /* ---------- Фото пород: узнавание по снимкам ---------- */
+  function PICPOOL() {
+    return (window.ROCKS_PICS || []).map(function (o) {
+      return { id: 'rkp|' + o.n, name: o.n, sub: 'породы и минералы', hint: o.d || '', wiki: o.w || o.n };
+    });
+  }
+
+  function runPhoto(container) {
+    var holder = Quiz.h('div');
+    container.appendChild(holder);
+    function next() {
+      PhotoQuiz.run(holder, {
+        items: PICPOOL(),
+        deckKey: 'rocks-photo',
+        module: 'rocks',
+        region: 'Породы и время',
+        topic: 'Фото пород',
+        tag: 'Породы и время · фото',
+        askHtml: function (t) { return 'Найди фотографию: <b>' + t.name + '</b>'; },
+        reverseAsk: 'Какая порода или минерал на фото?',
+        reverse: Math.random() < 0.5,
+        points: 10,
+        onDone: function () { render(container); }
+      });
+    }
+    next();
   }
 
   function runQuestion(container, pool) {
