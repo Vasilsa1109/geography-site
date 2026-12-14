@@ -588,3 +588,17 @@ button, .nav-btn, .chip, .chip-btn { touch-action: manipulation; }
 .astro-t { font-size: 12px; fill: #5a6672; font-family: inherit; }
 .astro-prec { fill: #7a8794; }
 .astro-ok { fill: #2a7a4b; font-weight: bold; }
+
+/* Раздел «Физгео-Про» */
+.pp-blocks { margin: 10px 0 6px; }
+.pp-fig { margin: 12px 0; padding: 10px 12px; border: 1px solid var(--line, #dde3da); border-radius: 10px; background: rgba(255,255,255,.55); }
+.pp-fig-title { font-size: 13px; font-weight: 600; color: var(--muted, #667); margin-bottom: 6px; }
+.pp-svg { width: 100%; max-width: 680px; height: auto; display: block; }
+.pp-t { font-size: 11px; fill: #7a8794; font-family: inherit; }
+.pp-c { fill: #4a90c2; }
+.pp-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.pp-table th, .pp-table td { border: 1px solid var(--line, #dde3da); padding: 5px 9px; text-align: left; }
+.pp-table th { background: var(--accent-soft, #eef3ea); font-size: 12.5px; }
+.pp-table .pp-first { font-weight: 600; }
+.pp-note { font-size: 13.5px; }
+.pp-case-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; width: 100%; margin-top: 8px; }
