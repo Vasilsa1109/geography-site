@@ -1,9 +1,10 @@
 /* Модуль «Океаны»: физическая океанология — течения, солёность, зоны дна.
-   Режимы: Квиз (варианты) и Термины (собери пару). Вопросы не повторяются. */
+   Режимы: Квиз (варианты), Термины (собери пару), Фото океана (снимки).
+   Вопросы не повторяются. */
 (function () {
   'use strict';
 
-  var TAB = { quiz: 'Квиз', terms: 'Термины' };
+  var TAB = { quiz: 'Квиз', terms: 'Термины', photo: 'Фото океана' };
   var mode = 'quiz';
   var stats = { answered: 0, right: 0 };
 
@@ -17,7 +18,9 @@
     intro.appendChild(Quiz.h('h1', '', 'Океаны'));
     intro.appendChild(Quiz.h('p', 'muted',
       'Физическая океанология — обязательная тема олимпиад: тёплые и холодные течения, солёность морей, ' +
-      'апвеллинг и Эль-Ниньо, зоны дна, рифы и приливы. Всего ' + DB().length + ' вопросов и ' + TERMS().length + ' терминов.'));
+      'апвеллинг и Эль-Ниньо, зоны дна, рифы и приливы. Во вкладке «Фото океана» — узнавание ' +
+      'океанских объектов по снимкам. Всего ' + DB().length + ' вопросов, ' + TERMS().length +
+      ' терминов и ' + PICPOOL().length + ' фото.'));
     if (stats.answered) {
       intro.appendChild(Quiz.h('p', 'muted', 'В этой сессии: ' + stats.right + ' из ' + stats.answered + ' правильных.'));
     }
@@ -33,7 +36,36 @@
     container.appendChild(tabs);
 
     if (mode === 'quiz') { if (DB().length) runQuestion(container); }
+    else if (mode === 'photo') runPhoto(container);
     else runPairs(container);
+  }
+
+  /* ---------- Фото океана: узнавание объектов по снимкам ---------- */
+  function PICPOOL() {
+    return (window.OCEAN_PICS || []).map(function (o) {
+      return { id: 'ocp|' + o.n, name: o.n, sub: o.c || '', hint: o.d || '', img: o.img, wiki: o.w || o.n };
+    });
+  }
+
+  function runPhoto(container) {
+    var holder = Quiz.h('div');
+    container.appendChild(holder);
+    function next() {
+      PhotoQuiz.run(holder, {
+        items: PICPOOL(),
+        deckKey: 'oceans-photo',
+        module: 'oceans',
+        region: 'Океаны',
+        topic: 'Фото океана',
+        tag: 'Океаны · фото',
+        askHtml: function (t) { return 'Найди фотографию: <b>' + t.name + '</b>'; },
+        reverseAsk: 'Какой океанский объект на фото?',
+        reverse: Math.random() < 0.45,
+        points: 10,
+        onDone: function () { render(container); }
+      });
+    }
+    next();
   }
 
   function runQuestion(container) {

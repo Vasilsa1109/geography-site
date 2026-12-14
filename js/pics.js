@@ -1,7 +1,8 @@
 /* Модуль «Картинки»: тренажёр, в котором варианты ответа — фотографии.
-   Вопрос просит найти фото объекта, отвечать нужно кликом по картинке.
-   Категории: природа, пляжи и курорты, достопримечательности, блюда мира,
-   породы и минералы, Беларусь. Фото — из window.IMG или Википедии (WorldPhoto). */
+   Два режима: «найди фото» (выбери снимок объекта) и «что на фото?» (один снимок и
+   четыре текстовых варианта). Категории: природа, пляжи и курорты, достопримечательности,
+   блюда мира, породы и минералы, океаны, реки и воды, Беларусь.
+   Фото — из window.IMG или Википедии (WorldPhoto). */
 (function () {
   'use strict';
 
@@ -12,6 +13,8 @@
     { id: 'places', label: 'Достопримечательности' },
     { id: 'dishes', label: 'Блюда мира' },
     { id: 'rocks', label: 'Породы и минералы' },
+    { id: 'ocean', label: 'Океаны' },
+    { id: 'hydro', label: 'Реки и воды' },
     { id: 'belarus', label: 'Беларусь' }
   ];
 
@@ -80,6 +83,16 @@
     });
     return out;
   }
+  function poolOcean() {
+    return (window.OCEAN_PICS || []).map(function (o) {
+      return { id: 'ocp|' + o.n, name: o.n, sub: o.c || 'океаны', hint: o.d || '', img: o.img, wiki: o.w || o.n };
+    });
+  }
+  function poolHydro() {
+    return (window.HYDRO_PICS || []).map(function (o) {
+      return { id: 'hp|' + o.n, name: o.n, sub: o.c || 'воды мира', hint: o.d || '', img: o.img, wiki: o.w || o.n };
+    });
+  }
 
   var POOLS = {
     nature: poolNature,
@@ -87,10 +100,13 @@
     places: poolPlaces,
     dishes: poolDishes,
     rocks: poolRocks,
+    ocean: poolOcean,
+    hydro: poolHydro,
     belarus: poolBelarus
   };
 
   var catId = 'mix';
+  var mode = 'find'; /* find — найди фото, rev — что на фото */
 
   function catLabel(id) {
     for (var i = 0; i < CATS.length; i++) if (CATS[i].id === id) return CATS[i].label;
@@ -102,7 +118,7 @@
     return n;
   }
 
-  /* Один вопрос: подпись-задание и четыре фото-варианта. */
+  /* Один вопрос: либо подпись-задание и четыре фото-варианта, либо снимок и четыре названия. */
   function runOne(holder) {
     var catIdNow = catId;
     if (catIdNow === 'mix') {
@@ -110,6 +126,23 @@
       catIdNow = opts[Math.floor(Math.random() * opts.length)];
     }
     var items = POOLS[catIdNow]();
+
+    if (mode === 'rev') {
+      PhotoQuiz.run(holder, {
+        items: items,
+        deckKey: 'pics-rev-' + catIdNow,
+        module: 'pics',
+        region: 'Картинки',
+        topic: catLabel(catIdNow),
+        tag: 'Картинки · ' + catLabel(catIdNow) + ' · что на фото',
+        reverseAsk: 'Что на фотографии?',
+        reverse: true,
+        points: 10,
+        onDone: function () { next(holder); }
+      });
+      return;
+    }
+
     var target = Quiz.pickFresh('pics-' + catIdNow, items, function (o) { return o.id; });
     if (!target) return;
 
@@ -174,9 +207,19 @@
     var intro = Quiz.h('div', 'q-card intro');
     intro.appendChild(Quiz.h('h1', '', 'Картинки'));
     intro.appendChild(Quiz.h('p', 'muted',
-      'Вопрос, в котором варианты ответа — фотографии: выбери нужную картинку из четырёх. ' +
-      'Подписи открываются после ответа, фото — из Википедии и Wikimedia Commons. Всего ' + totalAll() + ' вопросов.'));
+      'Два режима: «найди фото» — выбери нужный снимок из четырёх, и «что на фото?» — один снимок и ' +
+      'четыре названия. Подписи открываются после ответа, фото — из Википедии и Wikimedia Commons. ' +
+      'Всего ' + totalAll() + ' вопросов.'));
     container.appendChild(intro);
+
+    var modes = Quiz.h('div', 'q-options');
+    [['find', 'Найди фото'], ['rev', 'Что на фото?']].forEach(function (m) {
+      var b = Quiz.h('button', 'chip-btn' + (mode === m[0] ? ' active' : ''), m[1]);
+      b.type = 'button';
+      b.onclick = function () { mode = m[0]; render(container); };
+      modes.appendChild(b);
+    });
+    container.appendChild(modes);
 
     var tabs = Quiz.h('div', 'q-options');
     CATS.forEach(function (c) {

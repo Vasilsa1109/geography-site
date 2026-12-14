@@ -1,10 +1,10 @@
 /* Модуль «Гидросфера»: реки мира и экспертные задания по физической географии.
-   Режимы: Узнай реку (по описанию), Исток → устье (пара), Эксперт (сложные задания).
-   Вопросы не повторяются, пока пул не пройдён (Quiz.pickFresh). */
+   Режимы: Узнай реку (по описанию), Исток → устье (пара), Фото вод (снимки),
+   Эксперт (сложные задания). Вопросы не повторяются, пока пул не пройдён (Quiz.pickFresh). */
 (function () {
   'use strict';
 
-  var TAB = { fact: 'Узнай реку', pair: 'Исток → устье', expert: 'Эксперт' };
+  var TAB = { fact: 'Узнай реку', pair: 'Исток → устье', photo: 'Фото вод', expert: 'Эксперт' };
   var mode = 'fact';
   var stats = { answered: 0, right: 0 };
 
@@ -19,8 +19,9 @@
     intro.appendChild(Quiz.h('h1', '', 'Гидросфера'));
     intro.appendChild(Quiz.h('p', 'muted',
       'Реки мира — классика физической географии: истоки и устья, режим и питание, бассейны. ' +
-      'А во вкладке «Эксперт» — задания уровня олимпиады: конвейер океанских глубин, Эль-Ниньо, Балхаш и Арал. ' +
-      'Всего ' + RIVERS().length + ' рек и ' + HARD().length + ' экспертных заданий.'));
+      'Во вкладке «Фото вод» — узнавание водных объектов по снимкам, а в «Эксперте» — задания ' +
+      'уровня олимпиады: конвейер океанских глубин, Эль-Ниньо, Балхаш и Арал. ' +
+      'Всего ' + RIVERS().length + ' рек, ' + PICPOOL().length + ' фото-объектов и ' + HARD().length + ' экспертных заданий.'));
     if (stats.answered) {
       intro.appendChild(Quiz.h('p', 'muted', 'В этой сессии: ' + stats.right + ' из ' + stats.answered + ' правильных.'));
     }
@@ -38,7 +39,36 @@
     if (!RIVERS().length && !HARD().length) return;
     if (mode === 'fact') runFact(container);
     else if (mode === 'pair') runPair(container);
+    else if (mode === 'photo') runPhoto(container);
     else runExpert(container);
+  }
+
+  /* ---------- Фото вод: узнавание объектов по снимкам ---------- */
+  function PICPOOL() {
+    return (window.HYDRO_PICS || []).map(function (o) {
+      return { id: 'hp|' + o.n, name: o.n, sub: o.c || '', hint: o.d || '', img: o.img, wiki: o.w || o.n };
+    });
+  }
+
+  function runPhoto(container) {
+    var holder = Quiz.h('div');
+    container.appendChild(holder);
+    function next() {
+      PhotoQuiz.run(holder, {
+        items: PICPOOL(),
+        deckKey: 'hyd-photo',
+        module: 'hydro',
+        region: 'Гидросфера',
+        topic: 'Фото вод',
+        tag: 'Гидросфера · фото',
+        askHtml: function (t) { return 'Найди фотографию: <b>' + t.name + '</b>'; },
+        reverseAsk: 'Какой водный объект на фото?',
+        reverse: Math.random() < 0.45,
+        points: 10,
+        onDone: function () { render(container); }
+      });
+    }
+    next();
   }
 
   /* ---------- Узнай реку по описанию ---------- */
