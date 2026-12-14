@@ -8,7 +8,25 @@
 
   function DB() { return window.FUN_DB || {}; }
   function KINDS() { return window.FUN_KINDS || []; }
-  function poolOf(kind) { return (DB()[kind] || []); }
+  function poolOf(kind) {
+    if (kind === 'photo') return photoPool();
+    return (DB()[kind] || []);
+  }
+  function photoPool() {
+    var names = window.FUN_PHOTOS || {};
+    var out = [];
+    Object.keys(DB()).forEach(function (kind) {
+      (DB()[kind] || []).forEach(function (x) {
+        if (x.img && names[x.img]) {
+          out.push({ id: x.id, kind: kind, name: names[x.img], img: x.img, f: x.f, sub: kindOf(kind).topic });
+        }
+      });
+    });
+    return out;
+  }
+  function photoItem(id) {
+    return photoPool().filter(function (x) { return x.id === id; })[0];
+  }
   function kindOf(id) {
     return KINDS().filter(function (k) { return k.id === id; })[0] || { id: id, label: id, topic: 'Приколы' };
   }
@@ -103,11 +121,68 @@
   }
 
   function startQuiz(container, kind) {
+    if (kind === 'photo') return startPhoto(container);
     var item = nextItem(kind);
     if (!item) return;
     buildQuestion(container, kind, item, function () {
       Quiz.nextBtn(container, 'Дальше →', function () { startQuiz(container, kind); });
     });
+  }
+
+  function startPhoto(container) {
+    Quiz.clear(container);
+    var holder = Quiz.h('div');
+    container.appendChild(holder);
+    function next() {
+      PhotoQuiz.run(holder, {
+        items: poolOf('photo'),
+        deckKey: 'photo',
+        module: 'fun',
+        region: 'Приколы',
+        topic: 'Фото',
+        tag: 'Приколы · угадай по фото',
+        askHtml: function (t) { return 'Найди фотографию: <b>' + t.name + '</b>'; },
+        reverseAsk: 'Что на фотографии?',
+        reverse: Math.random() < 0.6,
+        points: 10,
+        onDone: next
+      });
+    }
+    next();
+  }
+
+  function buildPhotoReview(container, item, onDone) {
+    Quiz.clear(container);
+    if (window.MapView) window.MapView.cleanupMaps();
+    var card = Quiz.h('div', 'q-card');
+    card.appendChild(Quiz.h('div', 'q-head', '<span class="q-tag">Приколы · угадай по фото</span>'));
+    var hero = Quiz.h('div', 'world-photo-holder');
+    card.appendChild(hero);
+    PhotoQuiz.photoInto(hero, item);
+    card.appendChild(Quiz.h('div', 'q-ask', 'Что на фотографии?'));
+    var wrap = Quiz.h('div', 'q-options');
+    var done = false;
+    Quiz.shuffle(poolOf('photo').filter(function (o) { return o.id !== item.id; }).slice(0, 3)
+      .concat([item])).forEach(function (o) {
+      var b = Quiz.h('button', 'opt-btn', o.name);
+      b.type = 'button';
+      b.onclick = function () {
+        if (done) return;
+        done = true;
+        var ok = o.id === item.id;
+        Array.prototype.forEach.call(wrap.children, function (x) {
+          x.disabled = true;
+          if (x.textContent === item.name) x.className += ' chosen-right';
+          else if (x === b && !ok) x.className += ' chosen-wrong';
+        });
+        Quiz[ok ? 'ok' : 'fail']();
+        Quiz.feedback(container, ok, item.name, '<p><b>' + item.name + '</b>. ' + item.f + '</p>');
+        onDone(ok);
+      };
+      wrap.appendChild(b);
+    });
+    card.appendChild(wrap);
+    container.appendChild(card);
   }
 
   function renderReference(container, kind) {
@@ -119,8 +194,19 @@
 
     poolOf(kind).forEach(function (item) {
       var card = Quiz.h('div', 'q-card');
-      card.appendChild(Quiz.h('div', 'q-head', '<span class="q-tag">' +
-        (isTruth(kind) ? (item.a ? 'ПРАВДА ✅' : 'БРЕД ❌') : item.a) + '</span>'));
+      var head = Quiz.h('div', 'q-head', '<span class="q-tag">' + (
+        kind === 'photo' ? item.name :
+        (isTruth(kind) ? (item.a ? 'ПРАВДА ✅' : 'БРЕД ❌') : item.a)) + '</span>');
+      card.appendChild(head);
+      if (kind === 'photo') {
+        var hero = Quiz.h('div', 'world-photo-holder');
+        card.appendChild(hero);
+        PhotoQuiz.photoInto(hero, item);
+        card.appendChild(Quiz.h('p', 'q-ask', item.name));
+        card.appendChild(Quiz.h('p', 'muted', item.f));
+        container.appendChild(card);
+        return;
+      }
       var pic = Quiz.h('div', 'q-img-wrap');
       pic.innerHTML = imgHtml(kind, item);
       card.appendChild(pic);
@@ -182,6 +268,11 @@
 
   function renderReview(container, qid, finish) {
     var parts = (qid || '').split('|');
+    if (parts[0] === 'photo') {
+      var pi = photoItem(parts[1]);
+      if (!pi) { App.removeMistake(qid); finish(undefined); return; }
+      return buildPhotoReview(container, pi, finish);
+    }
     var item = itemOf(parts[0], parts[1]);
     if (!item) { App.removeMistake(qid); finish(undefined); return; }
     buildQuestion(container, parts[0], item, finish, { review: true });
@@ -189,6 +280,10 @@
 
   function labelOf(qid) {
     var parts = (qid || '').split('|');
+    if (parts[0] === 'photo') {
+      var pi = photoItem(parts[1]);
+      return pi ? pi.name : qid;
+    }
     var item = itemOf(parts[0], parts[1]);
     if (!item) return qid;
     return isTruth(parts[0]) ? item.s : item.q;
