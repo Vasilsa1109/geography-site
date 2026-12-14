@@ -47,6 +47,12 @@
     return Quiz.shuffle([item.a].concat(item.w));
   }
 
+  function imgHtml(kind, item) {
+    if (!item.img || !window.IMG[item.img]) return '';
+    return '<a href="' + window.IMG[item.img] + '" target="_blank" rel="noopener" title="Открыть изображение крупно (в новой вкладке)">' +
+      '<img class="q-img" alt="Иллюстрация к вопросу" loading="lazy" decoding="async" src="' + window.IMG[item.img] + '"></a>';
+  }
+
   function buildQuestion(container, kind, item, onDone, opts) {
     opts = opts || {};
     Quiz.clear(container);
@@ -55,6 +61,9 @@
     var k = kindOf(kind);
     var card = Quiz.h('div', 'q-card');
     card.appendChild(Quiz.h('div', 'q-head', '<span class="q-tag">Приколы · ' + k.label + '</span>'));
+    var pic = Quiz.h('div', 'q-img-wrap');
+    pic.innerHTML = imgHtml(kind, item);
+    card.appendChild(pic);
     card.appendChild(Quiz.h('div', 'q-ask', isTruth(kind) ? 'Проверь на правду: ' + item.s : item.q));
     card.appendChild(Quiz.h('div', 'q-hint muted', isTruth(kind) ? 'Это реально существует — или мы всё выдумали?' : 'Выбери вариант и получи разбор:'));
 
@@ -112,6 +121,9 @@
       var card = Quiz.h('div', 'q-card');
       card.appendChild(Quiz.h('div', 'q-head', '<span class="q-tag">' +
         (isTruth(kind) ? (item.a ? 'ПРАВДА ✅' : 'БРЕД ❌') : item.a) + '</span>'));
+      var pic = Quiz.h('div', 'q-img-wrap');
+      pic.innerHTML = imgHtml(kind, item);
+      card.appendChild(pic);
       card.appendChild(Quiz.h('p', 'q-ask', isTruth(kind) ? item.s : item.q));
       card.appendChild(Quiz.h('p', 'muted', item.f));
       container.appendChild(card);
