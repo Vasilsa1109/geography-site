@@ -1,6 +1,7 @@
 /* Модуль «Тесты»: развлекательные тесты личности.
-   «Какая страна тебе подходит» — 23 вопроса про образ жизни, 85 стран.
-   «Ты как страна» — 21 вопрос про поведение, 85 характеров.
+   «Какая страна тебе подходит» — 40 вопросов про образ жизни, 85 стран.
+   «Ты как страна» — 40 вопросов про поведение, 85 характеров.
+   Форматы: мини-тест (10 случайных вопросов) и большой тест (все 40).
    Часть вопросов мульти-выбор: можно отметить несколько вариантов сразу.
    Сходство считается как косинусная метрика между вектором ответов и профилем страны → процент. */
 (function () {
@@ -10,15 +11,21 @@
     life: 'Какая страна тебе подходит',
     beh: 'Ты как страна'
   };
+  var LEN = {
+    mini: 'Мини-тест · 10 вопросов',
+    big: 'Большой тест'
+  };
   var FLAG = function (iso, name, size) {
     return '<img class="flag-img" src="https://flagcdn.com/' + (size || 'w160') + '/' + iso +
       '.png" alt="Флаг: ' + name + '">';
   };
 
   var mode = 'life';
+  var len = 'big';
   var started = false;
   var idx = 0;
   var scores = {};
+  var queue = [];
 
   function resultsFor(m) {
     return window.PERSONA_COUNTRIES;
@@ -31,6 +38,8 @@
     started = true;
     idx = 0;
     scores = {};
+    var qs = window.PERSONA_QUESTIONS[mode];
+    queue = len === 'mini' ? Quiz.shuffle(qs).slice(0, Math.min(10, qs.length)) : Quiz.shuffle(qs);
   }
 
   function cosinePct(u, v) {
@@ -56,13 +65,14 @@
   }
 
   function renderQuestion(container) {
-    var qs = window.PERSONA_QUESTIONS[mode];
+    var qs = queue;
     var q = qs[idx];
-    var isMulti = !!q[2];
+    if (!q) { renderResult(container); return; }
+    var isMulti = q[2] === 'multi';
     var selected = {};
     var card = Quiz.h('div', 'q-card');
     card.appendChild(Quiz.h('div', 'q-head',
-      '<span class="q-tag">' + MODE[mode] + ' · вопрос ' + (idx + 1) + ' из ' + qs.length + '</span>'));
+      '<span class="q-tag">' + MODE[mode] + ' · ' + LEN[len] + ' · вопрос ' + (idx + 1) + ' из ' + qs.length + '</span>'));
     card.appendChild(Quiz.h('div', 'q-progress',
       '<div class="q-progress-bar" style="width:' + Math.round(100 * idx / qs.length) + '%"></div>'));
     card.appendChild(Quiz.h('p', 'q-ask', q[0]));
@@ -174,6 +184,14 @@
     again.type = 'button';
     again.onclick = function () { startQuiz(); render(container); };
     wrap.appendChild(again);
+    var flip = Quiz.h('button', 'opt-btn', len === 'mini' ? 'Большой тест (все вопросы)' : 'Мини-тест (10 вопросов)');
+    flip.type = 'button';
+    flip.onclick = function () {
+      len = len === 'mini' ? 'big' : 'mini';
+      startQuiz();
+      render(container);
+    };
+    wrap.appendChild(flip);
     var other = Quiz.h('button', 'opt-btn', MODE[mode === 'life' ? 'beh' : 'life']);
     other.type = 'button';
     other.onclick = function () {
@@ -187,10 +205,20 @@
   }
 
   function renderStart(container) {
-    var qs = window.PERSONA_QUESTIONS[mode];
+    var total = window.PERSONA_QUESTIONS[mode].length;
     var card = Quiz.h('div', 'q-card');
-    card.appendChild(Quiz.h('p', 'q-ask', MODE[mode] + ': ' + qs.length + ' вопросов, ' +
+    card.appendChild(Quiz.h('p', 'q-ask', MODE[mode] + ': ' + total + ' вопросов, ' +
       resultsFor(mode).length + ' вариантов результата. В конце — процент сходства.'));
+
+    var lens = Quiz.h('div', 'q-options');
+    Object.keys(LEN).forEach(function (l) {
+      var b = Quiz.h('button', 'chip-btn' + (len === l ? ' active' : ''), LEN[l]);
+      b.type = 'button';
+      b.onclick = function () { len = l; render(container); };
+      lens.appendChild(b);
+    });
+    card.appendChild(lens);
+
     var wrap = Quiz.h('div', 'q-options');
     var go = Quiz.h('button', 'opt-btn', 'Начать тест');
     go.type = 'button';
@@ -208,7 +236,8 @@
     intro.appendChild(Quiz.h('h1', '', 'Тесты: страна и характер'));
     intro.appendChild(Quiz.h('p', 'muted',
       'Развлекательные тесты: «Какая страна тебе подходит» — по образу жизни, климату, темпу и вкусам; ' +
-      '«Ты как страна» — по поведению и привычкам. В некоторых вопросах можно отметить несколько вариантов сразу. ' +
+      '«Ты как страна» — по поведению и привычкам. Теперь в двух форматах: мини-тест из 10 случайных ' +
+      'вопросов или большой тест на все 40. В некоторых вопросах можно отметить несколько вариантов сразу. ' +
       'Результат — флаг, описание и процент сходства.'));
     container.appendChild(intro);
 
@@ -226,7 +255,7 @@
     container.appendChild(tabs);
 
     if (!started) { renderStart(container); return; }
-    if (idx >= window.PERSONA_QUESTIONS[mode].length) { renderResult(container); return; }
+    if (idx >= queue.length) { renderResult(container); return; }
     renderQuestion(container);
   }
 
