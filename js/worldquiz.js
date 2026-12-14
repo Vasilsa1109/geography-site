@@ -1,5 +1,5 @@
 /* Модуль «Культура»: национальные блюда, танцы, одежда, валюта и флаги 195 стран.
-   Режимы: квиз с вариантами, квиз с вводом ответа, справочник с поиском. */
+   Режимы: квиз с вариантами, квиз с фото блюда, квиз с вводом ответа, справочник с поиском. */
 (function () {
   'use strict';
 
@@ -154,6 +154,52 @@
     container.appendChild(card);
   }
 
+  /* ---------- Блюда: фото → выбери название ---------- */
+  function runDishPhoto(container, done) {
+    var dishes = (window.PICS_DISHES && window.PICS_DISHES.length >= 4) ? window.PICS_DISHES : null;
+    if (!dishes) { runChoice(container, attrById('d'), done); return; }
+
+    var d = Quiz.pickFresh('culture-dish-photo', dishes, function (o) { return o.n; });
+    var sameC = dishes.filter(function (o) { return o.n !== d.n && o.c === d.c; });
+    var rest = dishes.filter(function (o) { return o.n !== d.n; });
+    var distr = Quiz.pickN(sameC.length >= 3 ? sameC : rest, 3);
+    var options = Quiz.shuffle(distr.map(function (o) { return o.n; }).concat([d.n]));
+    var wx = window.WORLD.filter(function (o) { return o.d === d.n; })[0] ||
+             window.WORLD.filter(function (o) { return o.c === d.c; })[0];
+
+    var card = Quiz.h('div', 'q-card');
+    card.appendChild(Quiz.h('div', 'q-head', '<span class="q-tag">Культура · блюдо на фото</span>'));
+    card.appendChild(Quiz.h('p', 'q-ask', 'Что на фото?'));
+    var ph = Quiz.h('div', 'world-photo-holder');
+    card.appendChild(ph);
+    renderPhoto(ph, d.w || wikiTitle(d.n));
+    var wrap = Quiz.h('div', 'q-options');
+    card.appendChild(wrap);
+    container.appendChild(card);
+
+    options.forEach(function (opt) {
+      var b = Quiz.h('button', 'opt-btn', opt);
+      b.type = 'button';
+      b.onclick = function () {
+        var ok = opt === d.n;
+        b.className = 'opt-btn ' + (ok ? 'chosen-right' : 'chosen-wrong');
+        if (!ok) {
+          Array.prototype.forEach.call(wrap.children, function (x) {
+            if (x.innerHTML === d.n) x.className = 'opt-btn chosen-right';
+          });
+        }
+        Array.prototype.forEach.call(wrap.children, function (x) { x.disabled = true; });
+        Quiz[ok ? 'ok' : 'fail']();
+        var fact = '<b>' + d.n + '</b>' +
+          (wx ? ' — ' + flagImg(wx, 'w40') + ' ' + wx.c : (d.c ? ' (' + d.c + ')' : '')) + '. ' + d.d;
+        App.registerAnswer('world', 'd|' + (wx ? wx.c : d.n), ok, 'Культура', 'Блюдо', 10);
+        Quiz.feedback(container, ok, d.n, fact);
+        Quiz.nextBtn(container, 'Следующий вопрос', function () { done(); });
+      };
+      wrap.appendChild(b);
+    });
+  }
+
   /* ---------- Квиз с вводом ответа ---------- */
   function runInput(container, attr, done) {
     var items = pool(attr.id);
@@ -231,6 +277,7 @@
   /* ---------- Общий вид ---------- */
   var attr = ATTRS[0];
   var useInput = false;
+  var usePhoto = false;
 
   function render(container, showRef) {
     Quiz.clear(container);
@@ -240,7 +287,7 @@
     intro.appendChild(Quiz.h('h1', '', 'Культура мира'));
     intro.appendChild(Quiz.h('p', 'muted',
       'Национальные блюда, танцы, одежда, денежные единицы и флаги всех ' + window.WORLD.length +
-      ' стран. Отвечайте выбором из вариантов или вписывайте ответ сами — проверка принимает ' +
+      ' стран. Отвечайте выбором из вариантов, по фотографии или вписывайте ответ сами — проверка принимает ' +
       'сокращения, регистр и ё/е.'));
     container.appendChild(intro);
 
@@ -259,11 +306,18 @@
     container.appendChild(tabs);
 
     if (attr.id !== 'flag') {
+      var fmts = [['choice', 'Варианты'], ['input', 'Ввод']];
+      if (attr.id === 'd') fmts.splice(1, 0, ['photo', 'Фото']);
       var fmtRow = Quiz.h('div', 'q-options');
-      [['choice', 'Варианты'], ['input', 'Ввод']].forEach(function (f) {
-        var b = Quiz.h('button', 'chip-btn' + ((f[0] === 'input') === useInput ? ' active' : ''), f[1]);
+      fmts.forEach(function (f) {
+        var active = (f[0] === 'input') === useInput && !(f[0] === 'photo' && !usePhoto) && !(f[0] !== 'photo' && usePhoto);
+        var b = Quiz.h('button', 'chip-btn' + (active ? ' active' : ''), f[1]);
         b.type = 'button';
-        b.onclick = function () { useInput = f[0] === 'input'; render(container); };
+        b.onclick = function () {
+          usePhoto = f[0] === 'photo';
+          useInput = f[0] === 'input';
+          render(container);
+        };
         fmtRow.appendChild(b);
       });
       container.appendChild(fmtRow);
@@ -273,7 +327,8 @@
     container.appendChild(holder);
     function next() {
       Quiz.clear(holder);
-      if (useInput && attr.id !== 'flag') runInput(holder, attr, next);
+      if (usePhoto && attr.id === 'd') runDishPhoto(holder, next);
+      else if (useInput && attr.id !== 'flag') runInput(holder, attr, next);
       else runChoice(holder, attr, next);
     }
     next();
@@ -331,6 +386,7 @@
         if (!ok) {
           Array.prototype.forEach.call(wrap.children, function (btn) {
             if (btn.getAttribute('data-val') === val(x, attr.id)) btn.className += ' chosen-right';
+
           });
         }
         Array.prototype.forEach.call(wrap.children, function (btn) { btn.disabled = true; });

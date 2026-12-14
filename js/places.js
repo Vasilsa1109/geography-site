@@ -1,5 +1,5 @@
 /* Модуль «Города и места»: столицы всех 195 стран и достопримечательности с фото и вау-фактами.
-   Режимы: Столицы (варианты + ввод), Места (фото → страна, страна → место), Справочник. */
+   Режимы: Столицы (варианты + ввод), Места (фото → страна, страна → место, место → город, что на фото), Справочник. */
 (function () {
   'use strict';
 
@@ -119,18 +119,25 @@
     input.focus();
   }
 
-  /* ---------- Места: фото → страна, страна → место, место → город ---------- */
+  /* ---------- Места: фото → страна, страна → место, место → город, что на фото ---------- */
   function runLandmark(container, done) {
     var lm = pick(window.LANDMARKS);
-    var kind = pick(['country', 'place', 'city']);
-    var qid = (kind === 'country' ? 'lm|' : kind === 'city' ? 'lmg|' : 'lmc|') + lm.n;
+    var kind = pick(['country', 'place', 'city', 'photo']);
+    var qid = (kind === 'country' ? 'lm|' : kind === 'city' ? 'lmg|' : kind === 'photo' ? 'lmp|' : 'lmc|') + lm.n;
     var others, options, correct, ask;
 
     var card = Quiz.h('div', 'q-card');
     card.appendChild(Quiz.h('div', 'q-head', '<span class="q-tag">Города · достопримечательности</span>'));
     var photoHolder = Quiz.h('div', 'world-photo-holder');
 
-    if (kind === 'country') {
+    if (kind === 'photo') {
+      others = shuffle(window.LANDMARKS.filter(function (o) { return o.n !== lm.n; })).slice(0, 3);
+      options = shuffle(others.map(function (o) { return o.n; }).concat([lm.n]));
+      correct = lm.n;
+      ask = 'Что на фото?';
+      window.WorldPhoto.renderPhoto(photoHolder, lm.n);
+      card.appendChild(photoHolder);
+    } else if (kind === 'country') {
       others = shuffle(window.WORLD.filter(function (o) { return o.c !== lm.c; })).slice(0, 3);
       options = shuffle(others.map(function (o) { return o.c; }).concat([lm.c]));
       correct = lm.c;
@@ -290,6 +297,7 @@
     var lm = window.LANDMARKS.filter(function (o) { return o.n === parts[1]; })[0];
     if (!lm) return qid;
     if (parts[0] === 'lmg') return 'Где находится ' + lm.n + '? (город)';
+    if (parts[0] === 'lmp') return 'Что на фото? (' + lm.n + ')';
     return parts[0] === 'lmc' ? 'Где находится ' + lm.n + '?' : lm.n + ' — ' + lm.c;
   }
 
@@ -324,6 +332,34 @@
     }
     var lm = window.LANDMARKS.filter(function (o) { return o.n === parts[1]; })[0];
     if (!lm) { App.removeMistake(qid); finish(true); return; }
+    if (parts[0] === 'lmp') {
+      var othersP = shuffle(window.LANDMARKS.filter(function (o) { return o.n !== lm.n; })).slice(0, 3);
+      var optionsP = shuffle(othersP.map(function (o) { return o.n; }).concat([lm.n]));
+      var cardP = Quiz.h('div', 'q-card');
+      cardP.appendChild(Quiz.h('div', 'q-head', '<span class="q-tag">Повтор · места</span>'));
+      var phP = Quiz.h('div', 'world-photo-holder');
+      window.WorldPhoto.renderPhoto(phP, lm.n);
+      cardP.appendChild(phP);
+      cardP.appendChild(Quiz.h('p', 'q-ask', 'Что на фото?'));
+      var wrapP = Quiz.h('div', 'q-options');
+      optionsP.forEach(function (opt) {
+        var b = Quiz.h('button', 'opt-btn', opt);
+        b.type = 'button';
+        b.setAttribute('data-val', opt);
+        b.onclick = function () {
+          var ok = opt === lm.n;
+          b.className += ok ? ' chosen-right' : ' chosen-wrong';
+          Array.prototype.forEach.call(wrapP.children, function (btn) { btn.disabled = true; });
+          Quiz.feedback(container, ok, lm.n,
+            flagByCountry(lm.c) + ' <b>' + lm.n + '</b> · ' + lm.city + ', ' + lm.c + '<br>' + lm.fact);
+          finish(ok);
+        };
+        wrapP.appendChild(b);
+      });
+      cardP.appendChild(wrapP);
+      container.appendChild(cardP);
+      return;
+    }
     if (parts[0] === 'lmg') {
       var cityPool = window.LANDMARKS.filter(function (o) { return o.n !== lm.n && o.city !== lm.city; });
       var seen = {};
