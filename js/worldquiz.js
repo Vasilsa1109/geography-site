@@ -49,24 +49,50 @@
   function validSrc(u) {
     return typeof u === 'string' && /^https:\/\//.test(u) && u.length < 1000;
   }
+  /* Запасной ход: у части статей нет обложки (pageimage), но снимки есть в теле статьи. */
+  function fetchBodyImage(title) {
+    return fetch('https://ru.wikipedia.org/api/rest_v1/page/media-list/' + encodeURIComponent(title) + '?redirect=true')
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        var items = (j && j.items) || [];
+        for (var i = 0; i < items.length; i++) {
+          if (items[i].type === 'image' && items[i].srcset && items[i].srcset.length) {
+            var s = items[i].srcset[0].src || '';
+            if (s.indexOf('//') === 0) s = 'https:' + s;
+            if (/^https:\/\//.test(s)) return s;
+          }
+        }
+        return null;
+      }).catch(function () { return null; });
+  }
   function renderPhoto(holder, title) {
+    var fix = (window.WIKI_FIX || {})[title];
+    if (typeof fix === 'string') title = fix;
     var key = 'w:' + title;
+    if (fix && typeof fix === 'object' && fix.img && window.IMG && window.IMG[fix.img]) {
+      insert(holder, window.IMG[fix.img]);
+      return;
+    }
     if (imgCache[key] === null) return;
     var cached = imgCache[key];
     if (cached && !validSrc(cached)) { delete imgCache[key]; saveCache(); cached = null; }
     if (cached) { insert(holder, cached); return; }
     if (typeof fetch !== 'function') return;
-    fetchThumb(title).then(function (srcUrl) {
-      imgCache[key] = srcUrl; saveCache();
-      if (srcUrl && holder.isConnected) insert(holder, srcUrl);
-    }).catch(function () { imgCache[key] = null; saveCache(); });
+    fetchThumb(title)
+      .then(function (srcUrl) { return srcUrl || fetchBodyImage(title); })
+      .then(function (srcUrl) {
+        imgCache[key] = srcUrl; saveCache();
+        if (srcUrl && holder.isConnected) insert(holder, srcUrl);
+      }).catch(function () { imgCache[key] = null; saveCache(); });
     function insert(h, srcUrl) {
       if (!validSrc(srcUrl)) return;
+      if (window.PhotoQuiz && PhotoQuiz.shrink) srcUrl = PhotoQuiz.shrink(srcUrl);
       var img = document.createElement('img');
       img.className = 'world-photo';
       img.src = srcUrl;
       img.alt = title;
       img.loading = 'lazy';
+      img.decoding = 'async';
       h.appendChild(img);
     }
   }
