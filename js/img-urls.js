@@ -42,4 +42,7 @@ window.IMG = {
   reynisdrangar: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Reynisdrangar_01.jpg/1280px-Reynisdrangar_01.jpg',
   drumlin: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7f/Drumlin_1774.jpg/1280px-Drumlin_1774.jpg',
   mangrove: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/Aerial_Roots_Mangrove_Trees_in_Grand_Bahama.jpg/1280px-Aerial_Roots_Mangrove_Trees_in_Grand_Bahama.jpg',
+  flagNepal: 'https://flagcdn.com/w320/np.png',
+  flagSwitzerland: 'https://flagcdn.com/w320/ch.png',
+  flagDenmark: 'https://flagcdn.com/w320/dk.png',
 };
