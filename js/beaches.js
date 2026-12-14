@@ -1,11 +1,11 @@
 /* Модуль «Пляжи и курорты»: популярные пляжи и курорты мира — морские, горные (лыжные)
    и термальные (SPA). «Угадай на карте»: фото и название → укажи место на карте, очки за точность.
-   «Список»: справочник с фото, страной, типом и фактом. Фото — из Википедии. */
+   «Что на фото»: фото → выбери курорт. «Список»: справочник с фото, страной, типом и фактом. Фото — из Википедии. */
 (function () {
   'use strict';
 
   var DB = function () { return window.BEACHES || []; };
-  var TAB = { map: 'Угадай на карте', list: 'Список' };
+  var TAB = { map: 'Угадай на карте', photo: 'Что на фото', list: 'Список' };
   var TYPES = [
     { key: 'all', label: 'Все' },
     { key: 'beach', label: 'Пляжи' },
@@ -106,9 +106,50 @@
       next.onclick = function () {
         current = pickBeach();
         render(container);
+
       };
       wrap.appendChild(next);
       card.appendChild(wrap);
+    });
+  }
+
+  /* ---------- Что на фото: фото → выбери курорт ---------- */
+  function runPhotoMode(container) {
+    var pool = DB();
+    var b = Quiz.pickFresh('beaches-photo', pool, function (x) { return x.n; });
+    var same = pool.filter(function (x) { return x.n !== b.n && x.c === b.c; });
+    var rest = pool.filter(function (x) { return x.n !== b.n; });
+    var distr = Quiz.pickN(same.length >= 3 ? same : rest, 3);
+    var options = Quiz.shuffle(distr.map(function (x) { return x.n; }).concat([b.n]));
+
+    var card = Quiz.h('div', 'q-card');
+    card.appendChild(Quiz.h('div', 'q-head', '<span class="q-tag">Пляжи и курорты · что на фото?</span>'));
+    var ph = Quiz.h('div', 'world-photo-holder');
+    card.appendChild(ph);
+    photoInto(ph, b.n);
+    card.appendChild(Quiz.h('p', 'q-ask', 'Какой курорт показан на фото?'));
+    var wrap = Quiz.h('div', 'q-options');
+    card.appendChild(wrap);
+    container.appendChild(card);
+
+    options.forEach(function (opt) {
+      var btn = Quiz.h('button', 'opt-btn', opt);
+      btn.type = 'button';
+      btn.onclick = function () {
+        var ok = opt === b.n;
+        btn.className = 'opt-btn ' + (ok ? 'chosen-right' : 'chosen-wrong');
+        if (!ok) {
+          Array.prototype.forEach.call(wrap.children, function (x) {
+            if (x.innerHTML === b.n) x.className = 'opt-btn chosen-right';
+          });
+        }
+        Array.prototype.forEach.call(wrap.children, function (x) { x.disabled = true; });
+        Quiz[ok ? 'ok' : 'fail']();
+        App.registerAnswer('beaches', 'photo|' + b.n, ok, 'Пляжи и курорты', 'Что на фото', 10);
+        Quiz.feedback(container, ok, b.n, '<b>' + b.n + '</b>, ' + b.c + '. ' + b.d);
+        Quiz.nextBtn(container, 'Дальше →', function () { render(container); });
+      };
+      wrap.appendChild(btn);
     });
   }
 
@@ -180,7 +221,8 @@
     var intro = Quiz.h('div', 'q-card intro');
     intro.appendChild(Quiz.h('h1', '', 'Пляжи и курорты'));
     intro.appendChild(Quiz.h('p', 'muted',
-      'Популярные пляжи, горные лыжные и термальные курорты мира: угадывай, где они находятся, по фото и названию — или листай справочник с фактами. Всего ' + DB().length + ' мест.'));
+      'Популярные пляжи, горные лыжные и термальные курорты мира: угадывай, где они находятся, по фото и названию, ' +
+      'определяй курорт по фотографии или листай справочник с фактами. Всего ' + DB().length + ' мест.'));
     container.appendChild(intro);
 
     var tabs = Quiz.h('div', 'q-options');
@@ -200,6 +242,8 @@
     if (mode === 'map') {
       if (!current) current = pickBeach();
       renderMapMode(container);
+    } else if (mode === 'photo') {
+      runPhotoMode(container);
     } else {
       renderListMode(container);
     }

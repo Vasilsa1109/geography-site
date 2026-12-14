@@ -1,6 +1,6 @@
 /* Модуль «Беларусь»: области, административное деление, соц-экономика, лидеры промышленности,
    места, культура и рекорды каждой области.
-   Режимы: Квиз (5 типов вопросов), Ввод (свободный ответ), Справочник (карточки областей). */
+   Режимы: Квиз (6 типов вопросов, включая «Места на фото»), Ввод (свободный ответ), Справочник (карточки областей). */
 (function () {
   'use strict';
 
@@ -9,6 +9,7 @@
     center: 'Областные центры',
     record: 'Рекорды областей',
     place: 'Места и культура',
+    placephoto: 'Места на фото',
     leader: 'Лидеры промышленности',
     socio: 'Соц-экономика и деление'
   };
@@ -77,6 +78,30 @@
         .slice(0, 3).map(function (x) { return x.name; })
     };
   }
+  /* Все места всех областей одним списком. */
+  function allPlaces() {
+    var out = [];
+    window.BEL_OBLASTS.forEach(function (o) {
+      o.places.forEach(function (p) {
+        out.push({ name: p[0], fact: p[1], oblast: o.name });
+      });
+    });
+    return out;
+  }
+  function genPlacePhoto() {
+    var pool = allPlaces();
+    var p = pick(pool);
+    var others = shuffle(pool.filter(function (x) { return x.name !== p.name; }))
+      .slice(0, 3).map(function (x) { return x.name; });
+    return {
+      kind: 'placephoto', id: p.name,
+      photo: p.name,
+      text: 'Что показано на фото?',
+      answer: p.name,
+      fact: p.fact + ' (' + p.oblast.toLowerCase() + ' область).',
+      options: others
+    };
+  }
   function genLeader() {
     var l = pick(window.BEL_LEADERS);
     var others = shuffle(window.BEL_LEADERS.filter(function (x) { return x[1] !== l[1]; }))
@@ -101,7 +126,7 @@
       options: others
     };
   }
-  var GENERATORS = { center: genCenter, record: genRecord, place: genPlace, leader: genLeader, socio: genSocio };
+  var GENERATORS = { center: genCenter, record: genRecord, place: genPlace, placephoto: genPlacePhoto, leader: genLeader, socio: genSocio };
 
   /* ---------- Один вопрос (варианты) ---------- */
   function runOne(container, task, done, review) {
@@ -110,6 +135,12 @@
     card.appendChild(Quiz.h('div', 'q-head', '<span class="q-tag">Беларусь · ' + KIND[task.kind] +
       (review ? ' · повтор' : '') + '</span>'));
     card.appendChild(Quiz.h('p', 'q-ask', task.text));
+
+    if (task.photo) {
+      var ph = Quiz.h('div', 'world-photo-holder');
+      card.appendChild(ph);
+      if (window.WorldPhoto) window.WorldPhoto.renderPhoto(ph, task.photo);
+    }
 
     var wrap = Quiz.h('div', 'q-options');
     var options = shuffle(task.options.concat([task.answer]));
@@ -152,6 +183,7 @@
     input.type = 'text';
     input.placeholder = 'Ответ';
     input.autocomplete = 'off';
+
     row.appendChild(input);
     card.appendChild(row);
     var check = Quiz.h('button', 'primary next-btn', 'Проверить');
@@ -206,7 +238,8 @@
     intro.appendChild(Quiz.h('h1', '', 'География Беларуси'));
     intro.appendChild(Quiz.h('p', 'muted',
       'Шесть областей: административное деление, соц-экономика, областные центры, лидеры промышленности ' +
-      '(БелАЗ, Беларуськалий, Нафтан, Гомсельмаш, БелАЭС…), места и культура, рекорды каждой области.'));
+      '(БелАЗ, Беларуськалий, Нафтан, Гомсельмаш, БелАЭС…), места и культура (в том числе по фотографиям), ' +
+      'рекорды каждой области.'));
     container.appendChild(intro);
 
     var tabs = Quiz.h('div', 'q-options');
@@ -239,7 +272,8 @@
     var o = oblastById(parts[2]);
     var lead = window.BEL_LEADERS.filter(function (x) { return x[1] === parts[2]; })[0];
     var fact = window.BEL_FACTS[parseInt(parts[2], 10)];
-    var detail = o ? o.name : (lead ? lead[1] : (fact ? fact[0] : ''));
+    var place = allPlaces().filter(function (x) { return x.name === parts[2]; })[0];
+    var detail = o ? o.name : (lead ? lead[1] : (place ? place.name : (fact ? fact[0] : '')));
     return kind + (detail ? ': ' + detail : '') + ' (Беларусь)';
   }
 

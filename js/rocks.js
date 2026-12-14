@@ -1,9 +1,9 @@
 /* Модуль «Породы и время»: минералы и горные породы, геохронологическая шкала,
-   история городов и стран. Три вкладки, вопросы не повторяются (Quiz.pickFresh). */
+   история городов и стран. Четыре вкладки, вопросы не повторяются (Quiz.pickFresh). */
 (function () {
   'use strict';
 
-  var TAB = { rocks: 'Породы и минералы', geotime: 'Геохронология', cities: 'Города и судьбы' };
+  var TAB = { rocks: 'Породы и минералы', geotime: 'Геохронология', cities: 'Города и судьбы', pics: 'Минералы на фото' };
   var mode = 'rocks';
   var stats = { answered: 0, right: 0 };
 
@@ -20,7 +20,9 @@
     intro.appendChild(Quiz.h('p', 'muted',
       'Минералы и горные породы (шкала Мооса, руды, метаморфизм), геохронологическая шкала ' +
       '(от архея до четвертичного периода) и история городов: когда возник, когда пик, ' +
-      'почему богат или беден. Всего ' + db.rocks.length + ' + ' + db.geotime.length + ' + ' + db.cities.length + ' заданий.'));
+      'почему богат или беден. А ещё — определяй породы и минералы по фотографии. Всего ' +
+      db.rocks.length + ' + ' + db.geotime.length + ' + ' + db.cities.length + ' заданий и ' +
+      ((window.ROCKS_PICS || []).length) + ' фото-вопросов.'));
     if (stats.answered) {
       intro.appendChild(Quiz.h('p', 'muted', 'В этой сессии: ' + stats.right + ' из ' + stats.answered + ' правильных.'));
     }
@@ -35,8 +37,50 @@
     });
     container.appendChild(tabs);
 
+    if (mode === 'pics') { runPics(container); return; }
     if (!db[mode].length) return;
     runQuestion(container, db[mode]);
+  }
+
+  /* ---------- Минералы на фото: фото → выбери название ---------- */
+  function runPics(container) {
+    var pool = window.ROCKS_PICS || [];
+    if (pool.length < 4) return;
+    var q = Quiz.pickFresh('rocks-pics', pool, function (o) { return o.n; });
+    var distr = Quiz.pickN(pool.filter(function (o) { return o.n !== q.n; }), 3);
+    var options = Quiz.shuffle(distr.map(function (o) { return o.n; }).concat([q.n]));
+
+    var card = Quiz.h('div', 'q-card');
+    card.appendChild(Quiz.h('div', 'q-head', '<span class="q-tag">Породы и время · минералы на фото</span>'));
+    card.appendChild(Quiz.h('p', 'q-ask', 'Что на фото?'));
+    var ph = Quiz.h('div', 'world-photo-holder');
+    card.appendChild(ph);
+    if (window.WorldPhoto) window.WorldPhoto.renderPhoto(ph, q.w || q.n);
+    var wrap = Quiz.h('div', 'q-options');
+    card.appendChild(wrap);
+    container.appendChild(card);
+
+    options.forEach(function (opt) {
+      var b = Quiz.h('button', 'opt-btn', opt);
+      b.type = 'button';
+      b.onclick = function () {
+        var right = opt === q.n;
+        stats.answered += 1;
+        if (right) stats.right += 1;
+        b.className = 'opt-btn ' + (right ? 'chosen-right' : 'chosen-wrong');
+        if (!right) {
+          Array.prototype.forEach.call(wrap.children, function (o) {
+            if (o.innerHTML === q.n) o.className = 'opt-btn chosen-right';
+          });
+        }
+        Array.prototype.forEach.call(wrap.children, function (o) { o.disabled = true; });
+        Quiz[right ? 'ok' : 'fail']();
+        App.registerAnswer('rocks', 'pics|' + q.n, right, 'Породы и время', 'Минералы на фото', 10);
+        Quiz.feedback(container, right, q.n, q.d);
+        Quiz.nextBtn(container, 'Дальше →', function () { render(container); });
+      };
+      wrap.appendChild(b);
+    });
   }
 
   function runQuestion(container, pool) {
