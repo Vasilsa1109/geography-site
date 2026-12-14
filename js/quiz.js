@@ -112,6 +112,24 @@
     /* Стрик-бонус к очкам. */
     bonus: function (base) {
       return base + Math.min(window.currentStreak || 0, 10);
+    },
+
+    /* Стили для вопросов с фото-вариантами (использует модуль «Картинки»). */
+    ensurePicStyle: function () {
+      if (document.getElementById('pic-choice-style')) return;
+      var s = document.createElement('style');
+      s.id = 'pic-choice-style';
+      s.textContent =
+        '.pic-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;}' +
+        '.pic-tile{display:flex;flex-direction:column;gap:8px;padding:10px;border:2px solid #e4e4dd;border-radius:14px;background:#fff;cursor:pointer;transition:transform .15s ease,border-color .15s ease;text-align:initial;}' +
+        '.pic-tile:hover:not(:disabled){transform:translateY(-2px);border-color:#b9c6ab;}' +
+        '.pic-tile:disabled{cursor:default;}' +
+        '.pic-tile .pic-label{font-weight:600;font-size:14px;text-align:center;visibility:hidden;}' +
+        '.pic-tile.revealed .pic-label{visibility:visible;}' +
+        '.pic-tile.chosen-right{border-color:#7e9c6b;background:#f3f7ee;}' +
+        '.pic-tile.chosen-wrong{border-color:#c0392b;background:#fdf1ef;}' +
+        '@media (max-width:640px){.pic-grid{gap:8px;}}';
+      document.head.appendChild(s);
     }
   };
 
