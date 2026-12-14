@@ -49,6 +49,9 @@
     if (m.module === 'people' && window.PeopleView) {
       return window.PeopleView.labelOf(m.qid);
     }
+    if (m.module === 'fun' && window.FunView) {
+      return window.FunView.labelOf(m.qid);
+    }
     if (m.module === 'world' && window.WorldView) {
       return window.WorldView.labelOf(m.qid);
     }
@@ -136,6 +139,9 @@
     }
     if (m.module === 'people' && window.PeopleView) {
       return window.PeopleView.renderReview(container, m.qid, function (ok) { finish(ok); });
+    }
+    if (m.module === 'fun' && window.FunView) {
+      return window.FunView.renderReview(container, m.qid, function (ok) { finish(ok); });
     }
     if (m.module === 'world' && window.WorldView && m.qid.indexOf('|') !== -1) {
       var partsW = m.qid.split('|');
