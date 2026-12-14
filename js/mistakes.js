@@ -46,6 +46,9 @@
       var fx = window.FORMULAS_BY_ID[fid];
       return fx ? fx.name : m.qid;
     }
+    if (m.module === 'people' && window.PeopleView) {
+      return window.PeopleView.labelOf(m.qid);
+    }
     if (m.module === 'world' && window.WorldView) {
       return window.WorldView.labelOf(m.qid);
     }
@@ -67,21 +70,32 @@
     return m.qid;
   }
 
-  /* Повтор одного вопроса: правильный ответ уменьшает интервал, ошибка сбрасывает. */
+  /* Повтор одного вопроса: правильный ответ уменьшает интервал, ошибка сбрасывает.
+     finish срабатывает ровно один раз на карточку и всегда даёт кнопку перехода к следующей. */
   function reviewItem(container, m, onDone) {
+    var handled = false;
+
     var finish = function (correct) {
-      if (correct) {
+      if (handled) return;
+      handled = true;
+      var result = correct;
+      if (result === true) {
         var r = App.mistakeSolvedOnce(m.qid);
         App.addXP(5);
         container.appendChild(Quiz.h('div', 'q-hint', r.solved ?
           'Карточка выучена и удалена из колоды (+5 XP)' :
           'Верно (+5 XP). Следующее повторение: ' + fmtDue(r.nextDue)));
-      } else {
+      } else if (result === false) {
         App.addMistake(m.module, m.qid);
         window.streakReset();
         container.appendChild(Quiz.h('div', 'q-hint',
           'Снова неверно — интервал сброшен, карточка вернётся через 10 минут.'));
+      } else {
+        App.removeMistake(m.qid);
+        container.appendChild(Quiz.h('div', 'q-hint muted',
+          'Карточка устарела (вопроса больше нет в базе) — удалена из колоды.'));
       }
+      Quiz.nextBtn(container, 'Следующая карточка →', function () { onDone(result); });
     };
 
     if (m.module === 'blitz') {
@@ -120,9 +134,12 @@
         return window.CalcView.renderReview(container, fid, function (ok) { finish(ok); });
       }
     }
+    if (m.module === 'people' && window.PeopleView) {
+      return window.PeopleView.renderReview(container, m.qid, function (ok) { finish(ok); });
+    }
     if (m.module === 'world' && window.WorldView && m.qid.indexOf('|') !== -1) {
-      var parts = m.qid.split('|');
-      var wx = window.WORLD.filter(function (o) { return o.c === parts[1]; })[0];
+      var partsW = m.qid.split('|');
+      var wx = window.WORLD.filter(function (o) { return o.c === partsW[1]; })[0];
       if (wx) {
         return window.WorldView.renderReview(container, m.qid, function (ok) { finish(ok); });
       }
@@ -152,8 +169,7 @@
     if (m.module === 'bel' && window.BelarusView && m.qid.indexOf('bel|') === 0) {
       return window.BelarusView.renderReview(container, m.qid, function (ok) { finish(ok); });
     }
-    App.removeMistake(m.qid);
-    onDone();
+    finish(undefined);
   }
 
   function render(container) {
@@ -165,9 +181,9 @@
     var intro = Quiz.h('div', 'q-card intro');
     intro.appendChild(Quiz.h('h1', '', 'Работа над ошибками'));
     intro.appendChild(Quiz.h('p', 'muted',
-      'Все неверные ответы из трёх модулей попадают сюда автоматически. ' +
+      'Все неверные ответы из модулей попадают сюда автоматически. ' +
       'Колода повторяется по интервальному алгоритму: 10 минут → 1 день → 3 дня. ' +
-      'Карточка уходит из колоды после трёх верных ответов подряд.'));
+      'Карточка уходит из колоды после трёх верных ответов.'));
     intro.appendChild(Quiz.h('p', '', 'В колоде: <b>' + all.length + '</b> · готовы к повторению: <b>' + due.length + '</b>'));
     container.appendChild(intro);
 
@@ -201,13 +217,42 @@
 
   function runDeck(container, deck) {
     if (!deck.length) return render(container);
-    Quiz.clear(container);
-    var holder = Quiz.h('div', 'deck-holder');
-    container.appendChild(holder);
-    var i = 0;
+    var i = 0, right = 0, wrong = 0, stale = 0;
+
+    function summary() {
+      Quiz.clear(container);
+      if (window.MapView) window.MapView.cleanupMaps();
+      var due = App.dueMistakes().length;
+      var card = Quiz.h('div', 'q-card intro');
+      card.appendChild(Quiz.h('h1', '', 'Серия повторения завершена'));
+      card.appendChild(Quiz.h('p', '',
+        'Карточек пройдено: <b>' + deck.length + '</b> · верно: <b>' + right + '</b> · с ошибкой: <b>' + wrong + '</b>' +
+        (stale ? ' · устаревших удалено: <b>' + stale + '</b>' : '')));
+      card.appendChild(Quiz.h('p', 'muted', due ?
+        'Готовых к повторению осталось: ' + due + ' — остальные вернутся по расписанию.' :
+        'Готовых к повторению больше нет. Отличная работа! 👍'));
+      Quiz.nextBtn(card, 'К расписанию колоды →', function () { render(container); });
+      container.appendChild(card);
+    }
+
     (function step() {
-      if (i >= deck.length) return render(container);
-      reviewItem(holder, deck[i], function () { i++; step(); });
+      if (i >= deck.length) return summary();
+      Quiz.clear(container);
+      if (window.MapView) window.MapView.cleanupMaps();
+      var prog = Quiz.h('div', 'q-hint muted deck-progress',
+        'Карточка ' + (i + 1) + ' из ' + deck.length +
+        ' · верно: ' + right + ' · с ошибкой: ' + wrong);
+      container.appendChild(prog);
+      var holder = Quiz.h('div', 'deck-holder');
+      container.appendChild(holder);
+      var m = deck[i];
+      reviewItem(holder, m, function (result) {
+        if (result === true) right++;
+        else if (result === false) wrong++;
+        else stale++;
+        i++;
+        step();
+      });
     })();
   }
 
