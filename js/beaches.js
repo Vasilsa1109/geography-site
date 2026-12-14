@@ -5,7 +5,7 @@
   'use strict';
 
   var DB = function () { return window.BEACHES || []; };
-  var TAB = { map: 'Угадай на карте', list: 'Список' };
+  var TAB = { map: 'Угадай на карте', photo: '🖼️ Угадай по фото', list: 'Список' };
   var TYPES = [
     { key: 'all', label: 'Все' },
     { key: 'beach', label: 'Пляжи' },
@@ -200,9 +200,36 @@
     if (mode === 'map') {
       if (!current) current = pickBeach();
       renderMapMode(container);
+    } else if (mode === 'photo') {
+      renderPhotoMode(container);
     } else {
       renderListMode(container);
     }
+  }
+
+  /* «Угадай по фото»: снимок курорта из Википедии → название, или название → фото. */
+  function renderPhotoMode(container) {
+    var holder = Quiz.h('div');
+    container.appendChild(holder);
+    var pool = DB().map(function (b) {
+      return { id: b.n, name: b.n, sub: b.c, hint: b.d, wiki: b.n };
+    });
+    function next() {
+      PhotoQuiz.run(holder, {
+        items: pool,
+        deckKey: 'photo',
+        module: 'beaches',
+        region: 'Пляжи',
+        topic: 'Фото курортов',
+        tag: 'Пляжи · угадай по фото',
+        askHtml: function (t) { return 'Найди фото: <b>' + t.name + '</b> (' + t.sub + ')'; },
+        reverseAsk: 'Что за курорт на фото?',
+        reverse: Math.random() < 0.6,
+        points: 10,
+        onDone: next
+      });
+    }
+    next();
   }
 
   App.registerView('beaches', { render: render });

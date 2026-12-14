@@ -16,6 +16,81 @@
   function itemOf(kind, id) {
     return poolOf(kind).filter(function (x) { return x.id === id; })[0];
   }
+
+  function photoPool() {
+    var out = [];
+    DB().tr.forEach(function (x) {
+      out.push({ id: x.id, name: x.n, sub: x.era, hint: x.f, wiki: x.n });
+    });
+    DB().md.forEach(function (x) {
+      out.push({ id: x.id, name: x.n, sub: '', hint: x.f, wiki: x.n });
+    });
+    return out;
+  }
+  function photoItem(id) {
+    return photoPool().filter(function (x) { return x.id === id; })[0];
+  }
+
+  function buildPhotoQuestion(container, item, onDone, opts) {
+    opts = opts || {};
+    Quiz.clear(container);
+    if (window.MapView) window.MapView.cleanupMaps();
+    var card = Quiz.h('div', 'q-card');
+    card.appendChild(Quiz.h('div', 'q-head', '<span class="q-tag">Люди · кто на фото</span>'));
+    var hero = Quiz.h('div', 'world-photo-holder');
+    card.appendChild(hero);
+    PhotoQuiz.photoInto(hero, item);
+    card.appendChild(Quiz.h('div', 'q-ask', 'Кто этот путешественник или географ?'));
+    var wrap = Quiz.h('div', 'q-options');
+    var done = false;
+    Quiz.shuffle(photoPool().filter(function (o) { return o.id !== item.id; }).slice(0, 3)
+      .concat([item])).forEach(function (o) {
+      var b = Quiz.h('button', 'opt-btn', o.name);
+      b.type = 'button';
+      b.onclick = function () {
+        if (done) return;
+        done = true;
+        var ok = o.id === item.id;
+        Array.prototype.forEach.call(wrap.children, function (x) {
+          x.disabled = true;
+          if (x.textContent === item.name) x.className += ' chosen-right';
+          else if (x === b && !ok) x.className += ' chosen-wrong';
+        });
+        Quiz[ok ? 'ok' : 'fail']();
+        Quiz.feedback(container, ok, item.name, (item.sub ? '<p><b>' + item.sub + '</b></p>' : '') + '<p>' + item.hint + '</p>');
+        if (!opts.review) {
+          App.registerAnswer('people', 'photo|' + item.id, ok, 'Люди', 'Кто на фото', ok ? 5 : 3);
+          if (ok) markSeen('photo', item.id);
+        }
+        onDone(ok);
+      };
+      wrap.appendChild(b);
+    });
+    card.appendChild(wrap);
+    container.appendChild(card);
+  }
+
+  function startPhoto(container) {
+    Quiz.clear(container);
+    var holder = Quiz.h('div');
+    container.appendChild(holder);
+    function next() {
+      PhotoQuiz.run(holder, {
+        items: photoPool(),
+        deckKey: 'photo',
+        module: 'people',
+        region: 'Люди',
+        topic: 'Кто на фото',
+        tag: 'Люди · кто на фото',
+        askHtml: function (t) { return 'Найди портрет: <b>' + t.name + '</b>'; },
+        reverseAsk: 'Кто этот путешественник или географ?',
+        reverse: Math.random() < 0.6,
+        points: 10,
+        onDone: next
+      });
+    }
+    next();
+  }
   function titleOf(kind, item) { return kind === 'sc' ? item.c : item.n; }
   function askOf(kind) {
     if (kind === 'pr') return 'Какая профессия географии это делает?';
@@ -117,13 +192,23 @@
     Quiz.clear(container);
     var k = kindOf(kind);
     var intro = Quiz.h('div', 'q-card intro');
-    intro.appendChild(Quiz.h('h2', '', k.label + ' — справочник'));
+    intro.appendChild(Quiz.h('h2', '', (kind === 'photo' ? 'Кто на фото' : k.label) + ' — справочник'));
     intro.appendChild(Quiz.h('p', 'muted', 'Все карточки вкладки: читайте подряд, отмеченное изученным считается в квизе.'));
     container.appendChild(intro);
 
-    poolOf(kind).forEach(function (item) {
+    var pool = kind === 'photo' ? photoPool() : poolOf(kind);
+    pool.forEach(function (item) {
       var card = Quiz.h('div', 'q-card');
-      card.appendChild(Quiz.h('div', 'q-head', '<span class="q-tag">' + titleOf(kind, item) + '</span>'));
+      var name = kind === 'photo' ? item.name : titleOf(kind, item);
+      card.appendChild(Quiz.h('div', 'q-head', '<span class="q-tag">' + name + '</span>'));
+      if (kind === 'photo') {
+        var hero = Quiz.h('div', 'world-photo-holder');
+        card.appendChild(hero);
+        PhotoQuiz.photoInto(hero, item);
+        card.appendChild(Quiz.h('p', 'muted', (item.sub ? '<b>' + item.sub + '</b>. ' : '') + item.hint));
+        container.appendChild(card);
+        return;
+      }
       card.appendChild(Quiz.h('p', 'q-ask', promptOf(kind, item)));
       card.appendChild(Quiz.h('p', 'muted', item.f));
       container.appendChild(card);
@@ -164,6 +249,15 @@
     });
     tabs.appendChild(tabRow);
 
+    var photoBtn = Quiz.h('button', 'opt-btn' + (current === 'photo' ? ' chosen-right' : ''), '🖼️ Кто на фото');
+    photoBtn.type = 'button';
+    photoBtn.onclick = function () {
+      render.currentTab = 'photo';
+      render.currentMode = 'quiz';
+      render(container);
+    };
+    tabRow.appendChild(photoBtn);
+
     var modeRow = Quiz.h('div', 'q-options');
     var qz = Quiz.h('button', 'secondary next-btn' + (currentMode === 'quiz' ? ' chosen-right' : ''), '🎯 Квиз');
     var ref = Quiz.h('button', 'secondary next-btn' + (currentMode === 'ref' ? ' chosen-right' : ''), '📖 Справочник');
@@ -178,11 +272,17 @@
     var body = Quiz.h('div', '');
     container.appendChild(body);
     if (currentMode === 'ref') renderReference(body, current);
+    else if (current === 'photo') startPhoto(body);
     else startQuiz(body, current);
   }
 
   function renderReview(container, qid, finish) {
     var parts = (qid || '').split('|');
+    if (parts[0] === 'photo') {
+      var pi = photoItem(parts[1]);
+      if (!pi) { App.removeMistake(qid); finish(undefined); return; }
+      return buildPhotoQuestion(container, pi, finish, { review: true });
+    }
     var item = itemOf(parts[0], parts[1]);
     if (!item) { App.removeMistake(qid); finish(undefined); return; }
     buildQuestion(container, parts[0], item, finish, { review: true });
@@ -190,6 +290,10 @@
 
   function labelOf(qid) {
     var parts = (qid || '').split('|');
+    if (parts[0] === 'photo') {
+      var pi = photoItem(parts[1]);
+      return pi ? pi.name : qid;
+    }
     var item = itemOf(parts[0], parts[1]);
     return item ? titleOf(parts[0], item) : qid;
   }
