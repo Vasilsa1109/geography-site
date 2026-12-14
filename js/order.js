@@ -9,8 +9,8 @@
   function byId(o) { return o.id; }
 
   function fmtVal(v, unit) {
-    if (unit) return (v > 0 ? v : Math.abs(v) + ' до н.э.') + ' ' + unit;
-    return v < 0 ? Math.abs(v) + ' до н.э.' : (v < 1000 && v > 2000 ? '' : '') + String(v);
+    if (unit) return v + ' ' + unit;
+    return v < 0 ? Math.abs(v) + ' до н.э.' : String(v);
   }
 
   function render(container) {
@@ -18,7 +18,7 @@
     var intro = Quiz.h('div', 'q-card intro');
     intro.appendChild(Quiz.h('h1', '', 'Порядок'));
     intro.appendChild(Quiz.h('p', 'muted',
-      'Классика олимпиадного formats — сравнение: расставь четыре объекта по возрастанию или убыванию ' +
+      'Классика олимпиадного формата — сравнение: расставь четыре объекта по возрастанию или убыванию ' +
       'высоты, длины, площади или по хронологии. Кликай по карточкам в нужном порядке. ' +
       'Всего ' + DB().length + ' наборов.'));
     if (stats.answered) {
@@ -65,6 +65,14 @@
       wrap.appendChild(b);
     });
 
+    function sortedItems() {
+      return set.items.slice().sort(function (a, b) { return a.v - b.v; });
+    }
+    function sortedVals() {
+      var v = set.items.map(function (p) { return p.v; }).sort(function (a, b) { return a - b; });
+      return asc ? v : v.slice().reverse();
+    }
+
     function check() {
       var vals = picked.map(function (p) { return p.v; });
       var okAsc = true, okDesc = true;
@@ -86,14 +94,6 @@
       App.registerAnswer('order', set.id, right, 'Порядок', set.prompt, 12);
       Quiz.feedback(container, right, 'Верный порядок: ' + correctOrder + '.', set.e || '');
       Quiz.nextBtn(container, 'Следующий набор →', function () { render(container); });
-    }
-
-    function sortedItems() {
-      return set.items.slice().sort(function (a, b) { return a.v - b.v; });
-    }
-    function sortedVals() {
-      var v = set.items.map(function (p) { return p.v; }).sort(function (a, b) { return a - b; });
-      return asc ? v : v.slice().reverse();
     }
   }
 

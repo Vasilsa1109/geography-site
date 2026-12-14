@@ -29,8 +29,6 @@
     cleanup();
     var intro = Quiz.h('div', 'q-card intro');
     intro.appendChild(Quiz.h('h1', '', 'Метка'));
-    intro.appendChild(Quiz.h('h1', '', '')); 
-    intro.removeChild(intro.lastChild);
     intro.appendChild(Quiz.h('p', 'muted',
       'Отмечай на слепой карте столицы и мегаполисы: кликни по месту, где стоит город. ' +
       'Показывает расстояние промаха и радиус попадания. В базе: ' + (window.MARK_DB || []).length + ' городов.'));
