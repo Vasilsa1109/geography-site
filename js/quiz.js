@@ -126,6 +126,7 @@
         '.pic-tile:disabled{cursor:default;}' +
         '.pic-tile .pic-label{font-weight:600;font-size:14px;text-align:center;visibility:hidden;}' +
         '.pic-tile.revealed .pic-label{visibility:visible;}' +
+        '.pic-tile .world-photo{width:100%;height:150px;object-fit:cover;}' +
         '.pic-tile.chosen-right{border-color:#7e9c6b;background:#f3f7ee;}' +
         '.pic-tile.chosen-wrong{border-color:#c0392b;background:#fdf1ef;}' +
         '@media (max-width:640px){.pic-grid{gap:8px;}}';

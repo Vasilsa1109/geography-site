@@ -108,6 +108,8 @@
   var catId = 'mix';
   var mode = 'find'; /* find — найди фото, rev — что на фото */
 
+  function next(h) { Quiz.clear(h); runOne(h); }
+
   function catLabel(id) {
     for (var i = 0; i < CATS.length; i++) if (CATS[i].id === id) return CATS[i].label;
     return '';
@@ -175,9 +177,10 @@
       if (t.img && window.IMG && window.IMG[t.img]) {
         var im = document.createElement('img');
         im.className = 'world-photo';
-        im.src = window.IMG[t.img];
+        im.src = PhotoQuiz.shrink(window.IMG[t.img]);
         im.alt = '?';
         im.loading = 'lazy';
+        im.decoding = 'async';
         ph.appendChild(im);
       } else {
         window.WorldPhoto.renderPhoto(ph, t.wiki || t.name);
@@ -233,7 +236,6 @@
 
     var holder = Quiz.h('div');
     container.appendChild(holder);
-    function next(h) { Quiz.clear(h); runOne(h); }
     next(holder);
   }
 

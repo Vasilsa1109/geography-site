@@ -4,13 +4,30 @@
 (function () {
   'use strict';
 
-  function photoInto(holder, o) {
+  /* Wikimedia отдаёт уменьшенные копии: 1280px-снимок в плитке ~150px — лишний трафик
+     и лаги. /thumb/.../NNNpx-NAME правим на меньший размер, оригинал upload.wikimedia.org
+     (jpg/png) превращаем в thumb-ссылку того же размера. */
+  function shrink(url, px) {
+    if (typeof url !== 'string' || url.indexOf('wikimedia') === -1) return url;
+    px = px || 640;
+    if (/\/thumb\/[^/]+\/[^/]+\/[^/]+\/\d+px-/.test(url)) {
+      var cur = url.match(/\/(\d+)px-/);
+      if (cur && +cur[1] <= px) return url;
+      return url.replace(/\/\d+px-/, '/' + px + 'px-');
+    }
+    var m = url.match(/^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/([0-9a-f]\/[0-9a-f]{2}\/((?:[^/]+\.jpe?g)|(?:[^/]+\.png)))$/i);
+    if (m) return 'https://thumb.wikimedia.org/wikipedia/commons/thumb/' + m[1] + '/' + px + 'px-' + m[2];
+    return url;
+  }
+
+  function photoInto(holder, o, px) {
     if (o.img && window.IMG && window.IMG[o.img]) {
       var im = document.createElement('img');
       im.className = 'world-photo';
-      im.src = window.IMG[o.img];
+      im.src = shrink(window.IMG[o.img], px);
       im.alt = '?';
       im.loading = 'lazy';
+      im.decoding = 'async';
       holder.appendChild(im);
     } else if (window.WorldPhoto) {
       window.WorldPhoto.renderPhoto(holder, o.wiki || o.name);
@@ -101,5 +118,5 @@
     });
   }
 
-  window.PhotoQuiz = { run: run, photoInto: photoInto };
+  window.PhotoQuiz = { run: run, photoInto: photoInto, shrink: shrink };
 })();
